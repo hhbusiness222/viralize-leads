@@ -1,3 +1,4 @@
+import Link from "next/link";
 import Shell from "../../components/Shell";
 import { clearFlash, clearTestLeads, generatePasswords, loadTestLeads, logout, saveSettings, setPassword } from "../actions";
 import { cookies } from "next/headers";
@@ -35,7 +36,10 @@ export default async function Settings({ searchParams }: { searchParams: { saved
           <div className="panel">
             <div className="ph">Logged in as {me}</div>
             <div className="pb">
-              <form action={logout}><button className="btn ghost" type="submit">Log out</button></form>
+              <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+                <form action={logout}><button className="btn ghost" type="submit">Log out</button></form>
+                <Link href="/sync" className="btn ghost">Put my calls in my phone calendar</Link>
+              </div>
             </div>
           </div>
           <form className="panel" action={setPassword}>

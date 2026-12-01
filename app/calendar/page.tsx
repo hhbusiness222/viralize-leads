@@ -128,7 +128,7 @@ export default async function Calendar({ searchParams }: { searchParams: SP }) {
             </div>
             <Link href={q(searchParams, { date: addDays(date, 7), open: "" })} className="btn ghost sm" aria-label="Next week">›</Link>
           </div>
-          <div className="note" style={{ margin: "10px 0 0", background: "var(--blue-l)", color: "var(--blue)", border: "1px solid #ddd3fa" }}>Tap any shaded time to book a meeting with that guy.</div>
+          <div className="note" style={{ margin: "10px 0 0", background: "var(--blue-l)", color: "var(--blue)", border: "1px solid #ddd3fa" }}>Tap any shaded time to book a meeting with that guy. <Link href="/sync" style={{ fontWeight: 700, textDecoration: "underline", whiteSpace: "nowrap" }}>Put your calls in your phone calendar</Link></div>
           <div className="row" style={{ justifyContent: "space-between", margin: "8px 0" }}>
             <b>{dateLabel}</b>
             <span className="small">{calls.length} call{calls.length === 1 ? "" : "s"}{date !== today && <> · <Link href={q(searchParams, { date: "", open: "" })} style={{ textDecoration: "underline" }}>Today</Link></>}</span>
