@@ -1,5 +1,6 @@
 import Shell from "../../components/Shell";
 import PlaybookBody from "../../components/PlaybookBody";
+import CopyButton from "../../components/CopyButton";
 import { getSettings, isAdmin } from "../../lib/data";
 import { currentRep } from "../../lib/auth";
 import { getVideo, embedUrl } from "../../lib/video";
@@ -54,6 +55,35 @@ export default async function Playbook() {
           </div>
         </details>
       )}
+
+      <details className="pb" open>
+        <summary>How to make the Facebook posts <span className="small">where the leads come from</span></summary>
+        <div className="pb-body">
+          <div className="fb-wrap">
+            <div className="vid vid-tall">
+              <video src="/fb-posts.mp4" poster="/fb-posts.jpg" controls playsInline preload="metadata" />
+            </div>
+            <div style={{ display: "grid", gap: 12, alignContent: "start" }}>
+              <ol className="fb-steps">
+                <li>Facebook app → <b>Groups</b>. Open a business or contractor group you&apos;re in.</li>
+                <li>Tap <b>Write something</b> and post this:</li>
+              </ol>
+              <div className="script-h">
+                <div className="bubble" style={{ flex: 1, marginTop: 0 }}>Anyone interested in new clients, drop your number or business card</div>
+                <CopyButton text="Anyone interested in new clients, drop your number or business card" />
+              </div>
+              <ol className="fb-steps" start={3}>
+                <li>Tap the colour button and pick a <b>background</b> so it stands out.</li>
+                <li>Tap <b>Add groups</b> and tick up to <b>10 groups</b> (contractor, small business, trades). Hit <b>Save</b>.</li>
+                <li>Hit <b>Post</b>. It goes to all of them at once.</li>
+              </ol>
+              <div className="note" style={{ background: "#fff4e5", color: "#b54708", border: "1px solid #fedf89", fontWeight: 700 }}>
+                Check your Facebook notifications to see who&apos;s commenting. Every comment is a lead: text them and add them here.
+              </div>
+            </div>
+          </div>
+        </div>
+      </details>
 
       <PlaybookBody flow={FLOW} objections={OBJECTIONS} />
     </Shell>
