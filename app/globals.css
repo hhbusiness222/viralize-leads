@@ -455,3 +455,5 @@ mark.area.empty{background:#fff4e5;color:#b54708}
 .tz-svgwrap.zoomed{overflow:auto;-webkit-overflow-scrolling:touch;max-height:70vh}
 .tz-svgwrap.zoomed svg{width:250%;max-width:none}
 @media(min-width:900px){.tz-zoom{display:none}.tz-svgwrap.zoomed svg{width:100%}}
+
+.pb-sec-h{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:22px 2px 8px}

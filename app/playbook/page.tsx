@@ -1,8 +1,7 @@
 import Shell from "../../components/Shell";
 import PlaybookBody from "../../components/PlaybookBody";
 import CopyButton from "../../components/CopyButton";
-import TimezoneMap from "../../components/TimezoneMap";
-import { tz } from "../../lib/time";
+import Link from "next/link";
 import { getSettings, isAdmin } from "../../lib/data";
 import { currentRep } from "../../lib/auth";
 import { getVideo, embedUrl } from "../../lib/video";
@@ -17,16 +16,18 @@ export default async function Playbook() {
   const embed = video ? embedUrl(video.url) : null;
   const isFile = !!embed && /\.(mp4|mov|webm)(\?|$)/i.test(embed);
   return (
-    <Shell active="playbook" title="Playbook" reps={settings.reps}>
+    <Shell active="playbook" title="Playbook" reps={settings.reps} actions={<Link href="/timezones" className="btn ghost sm">Time zones</Link>}>
       <div className="goal-banner">
         <div className="gb-k">The goal</div>
         <div className="gb-v">Book the call. That&apos;s it.</div>
         <div className="small" style={{ color: "#e6defc" }}>We don&apos;t sell in text. Every message is a step toward a 15 min call.</div>
       </div>
 
+      <PlaybookBody flow={FLOW} objections={OBJECTIONS} />
 
+      <div className="pb-sec-h">Training</div>
       {(video || admin) && (
-        <details className="pb" open>
+        <details className="pb">
           <summary>Training video <span className="small">what Viralize is and what we sell</span></summary>
           <div className="pb-body">
             {video && (
@@ -58,7 +59,7 @@ export default async function Playbook() {
         </details>
       )}
 
-      <details className="pb" open>
+      <details className="pb">
         <summary>How to make the Facebook posts <span className="small">where the leads come from</span></summary>
         <div className="pb-body">
           <div className="fb-wrap">
@@ -87,18 +88,6 @@ export default async function Playbook() {
         </div>
       </details>
 
-      <details className="pb" open>
-        <summary>Time zones <span className="small">what time is it for the contractor?</span></summary>
-        <div className="pb-body">
-          <div className="small" style={{ marginBottom: 10, lineHeight: 1.6 }}>
-            Before you text or book, check their time. Don&apos;t text before 8am or after 8pm <b>their</b> time.
-            When you book, the app shows times in your zone, so convert what they say: &quot;2pm Calgary&quot; is 3pm Ottawa.
-          </div>
-          <TimezoneMap viewer={tz()} />
-        </div>
-      </details>
-
-      <PlaybookBody flow={FLOW} objections={OBJECTIONS} />
     </Shell>
   );
 }
