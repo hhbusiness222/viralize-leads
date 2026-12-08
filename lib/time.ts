@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { EASTERN, isZone, zoneName } from "./zones";
+import { EASTERN, formatIn, isZone, partsIn, zoneName, zoneShort } from "./zones";
 
 export const TZ_COOKIE = "vz_tz";
 const FALLBACK = process.env.APP_TZ || EASTERN;
@@ -16,46 +16,32 @@ export function tz(): string {
 
 /** "Calgary time" for the current viewer. */
 export const tzName = () => zoneName(tz());
+/** "Calgary time (ABT)" for the current viewer. */
+export const tzShort = () => zoneShort(tz());
 
 export function fmtDateTime(d: Date | string | null | undefined) {
   if (!d) return "";
   const date = typeof d === "string" ? new Date(d) : d;
   if (isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat("en-CA", {
-    timeZone: tz(),
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-  }).format(date);
+  return formatIn(tz(), date, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
 export function fmtTime(d: Date | string | null | undefined) {
   if (!d) return "";
   const date = typeof d === "string" ? new Date(d) : d;
-  return new Intl.DateTimeFormat("en-CA", { timeZone: tz(), hour: "numeric", minute: "2-digit" }).format(date);
+  return formatIn(tz(), date, { hour: "numeric", minute: "2-digit" });
 }
 
 export function fmtDate(d: Date | string | null | undefined) {
   if (!d) return "";
   const date = typeof d === "string" ? new Date(d) : d;
-  return new Intl.DateTimeFormat("en-CA", { timeZone: tz(), weekday: "short", month: "short", day: "numeric" }).format(date);
+  return formatIn(tz(), date, { weekday: "short", month: "short", day: "numeric" });
 }
 
-/** Parts of a UTC instant as seen in TZ. */
+/** Parts of a UTC instant as seen in the viewer's zone (or the given one). */
 export function zonedParts(date: Date, zone?: string) {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: zone || tz(),
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).formatToParts(date);
-  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
-  return { y: get("year"), m: get("month"), d: get("day"), h: get("hour") % 24, min: get("minute") };
+  const p = partsIn(zone || tz(), date);
+  return { y: p.y, m: p.m, d: p.d, h: p.h, min: p.min };
 }
 
 /** YYYY-MM-DD of an instant in TZ. */
@@ -110,5 +96,5 @@ export function fromDateInput(v: string | null | undefined): Date | null {
 
 /** "Tue, Dec 9, 3:00 p.m. (Calgary time)" for activity notes, so everyone knows which clock it was. */
 export function fmtStamp(d: Date) {
-  return `${fmtDateTime(d)} (${tzName()})`;
+  return `${fmtDateTime(d)} (${tzShort()})`;
 }

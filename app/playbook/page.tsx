@@ -1,6 +1,8 @@
 import Shell from "../../components/Shell";
 import PlaybookBody from "../../components/PlaybookBody";
 import CopyButton from "../../components/CopyButton";
+import TimezoneMap from "../../components/TimezoneMap";
+import { tz } from "../../lib/time";
 import { getSettings, isAdmin } from "../../lib/data";
 import { currentRep } from "../../lib/auth";
 import { getVideo, embedUrl } from "../../lib/video";
@@ -82,6 +84,17 @@ export default async function Playbook() {
               </div>
             </div>
           </div>
+        </div>
+      </details>
+
+      <details className="pb" open>
+        <summary>Time zones <span className="small">what time is it for the contractor?</span></summary>
+        <div className="pb-body">
+          <div className="small" style={{ marginBottom: 10, lineHeight: 1.6 }}>
+            Before you text or book, check their time. Don&apos;t text before 8am or after 8pm <b>their</b> time.
+            When you book, the app shows times in your zone, so convert what they say: &quot;2pm Calgary&quot; is 3pm Ottawa.
+          </div>
+          <TimezoneMap viewer={tz()} />
         </div>
       </details>
 

@@ -1,6 +1,6 @@
 import { sql, ensureSchema } from "./db";
 import { fmtDateTime } from "./time";
-import { EASTERN, zoneName } from "./zones";
+import { EASTERN, formatIn, zoneAbbr, zoneName } from "./zones";
 export { EASTERN };
 
 export type MailSettings = {
@@ -11,13 +11,12 @@ export type MailSettings = {
   tz: Record<string, string>; // rep -> IANA time zone (default Eastern)
 };
 
-const ABBR: Record<string, string> = { "America/Toronto": "ET" };
 
-/** "Tue, Dec 9 at 1:00 PM MT" */
+/** "Tue, Dec 9 at 2:00 PM Calgary time (ABT)" */
 export function whenIn(d: Date, tz: string, withDay = true) {
-  const day = new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short", month: "short", day: "numeric" }).format(d);
-  const time = new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit" }).format(d);
-  return `${withDay ? day + " at " : ""}${time} ${ABBR[tz] || zoneName(tz)}`;
+  const day = formatIn(tz, d, { weekday: "short", month: "short", day: "numeric" }, "en-US");
+  const time = formatIn(tz, d, { hour: "numeric", minute: "2-digit" }, "en-US");
+  return `${withDay ? day + " at " : ""}${time} ${zoneName(tz)} (${zoneAbbr(tz, d)})`;
 }
 
 async function getKey<T>(key: string, fallback: T): Promise<T> {
@@ -103,7 +102,7 @@ export async function notifyCallBooked(leadId: string, by: string, moved = false
       if (!emails[person]) continue;
       const zone = tz[person] || EASTERN;
       const local = whenIn(at, zone);
-      const when = zone === EASTERN ? local : `${local} (${whenIn(at, EASTERN, false)})`;
+      const when = zone === EASTERN ? local : `${local} = ${whenIn(at, EASTERN, false)}`;
       const mine = person === callRep;
       await sendMail(
         emails[person],
