@@ -23,11 +23,9 @@ export default async function Playbook() {
         <div className="small" style={{ color: "#e6defc" }}>We don&apos;t sell in text. Every message is a step toward a 15 min call.</div>
       </div>
 
-      <PlaybookBody flow={FLOW} objections={OBJECTIONS} />
 
-      <div className="pb-sec-h">Training</div>
       {(video || admin) && (
-        <details className="pb">
+        <details className="pb" open>
           <summary>Training video <span className="small">what Viralize is and what we sell</span></summary>
           <div className="pb-body">
             {video && (
@@ -59,7 +57,7 @@ export default async function Playbook() {
         </details>
       )}
 
-      <details className="pb">
+      <details className="pb" open>
         <summary>How to make the Facebook posts <span className="small">where the leads come from</span></summary>
         <div className="pb-body">
           <div className="fb-wrap">
@@ -88,6 +86,7 @@ export default async function Playbook() {
         </div>
       </details>
 
+      <PlaybookBody flow={FLOW} objections={OBJECTIONS} />
     </Shell>
   );
 }
