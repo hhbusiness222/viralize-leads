@@ -6,7 +6,25 @@ export type MailSettings = {
   pass: string; // Gmail app password
   emails: Record<string, string>; // rep -> email
   noAvail: string[]; // reps who don't get the Monday availability reminder
+  tz: Record<string, string>; // rep -> IANA time zone (default Eastern)
 };
+
+export const EASTERN = "America/Toronto";
+export const ZONES: { id: string; label: string }[] = [
+  { id: "America/Toronto", label: "Eastern (Ottawa)" },
+  { id: "America/Winnipeg", label: "Central (Winnipeg)" },
+  { id: "America/Edmonton", label: "Alberta (Calgary)" },
+  { id: "America/Vancouver", label: "Pacific (Vancouver)" },
+  { id: "America/Halifax", label: "Atlantic (Halifax)" },
+];
+const ABBR: Record<string, string> = { "America/Toronto": "ET", "America/Winnipeg": "CT", "America/Edmonton": "Calgary time", "America/Vancouver": "PT", "America/Halifax": "AT" };
+
+/** "Tue, Dec 9 at 1:00 PM MT" */
+export function whenIn(d: Date, tz: string, withDay = true) {
+  const day = new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short", month: "short", day: "numeric" }).format(d);
+  const time = new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit" }).format(d);
+  return `${withDay ? day + " at " : ""}${time} ${ABBR[tz] || tz}`;
+}
 
 async function getKey<T>(key: string, fallback: T): Promise<T> {
   const r = await sql`select value from settings where key = ${key}`;
@@ -26,6 +44,7 @@ export async function getMailSettings(): Promise<MailSettings> {
     pass: process.env.GMAIL_APP_PASSWORD || gmail.pass || "",
     emails: await getKey<Record<string, string>>("emails", {}),
     noAvail: await getKey<string[]>("no_avail_reminder", ["Marcus"]),
+    tz: await getKey<Record<string, string>>("rep_tz", { Jaxson: "America/Edmonton" }),
   };
 }
 
@@ -73,35 +92,44 @@ export async function sendMail(to: string | string[], subject: string, title: st
   }
 }
 
-/** Email the rep taking the call (and the lead's owner if that's someone else). */
+/** Email the rep taking the call (and the lead's owner if that's someone else), each in his own time zone. */
 export async function notifyCallBooked(leadId: string, by: string, moved = false) {
   try {
     const l = (await sql`select * from leads where id = ${leadId}`)[0];
     if (!l || !l.call_at) return;
-    const { emails } = await getMailSettings();
+    const { emails, tz } = await getMailSettings();
     const callRep = l.call_rep || l.rep;
-    const to = new Set<string>();
-    if (emails[callRep]) to.add(emails[callRep]);
-    if (l.rep && l.rep !== callRep && l.rep !== by && emails[l.rep]) to.add(emails[l.rep]);
-    if (!to.size) return;
-    const who = l.business || l.contact || "a lead";
-    const when = fmtDateTime(new Date(l.call_at));
+    const people = [callRep];
+    if (l.rep && l.rep !== callRep && l.rep !== by) people.push(l.rep);
+    const at = new Date(l.call_at);
+    const name = l.contact || l.business || "a lead";
+    const biz = l.business && l.contact ? l.business : "";
     const tel = String(l.phone || "").replace(/[^\d+]/g, "");
-    await sendMail(
-      [...to],
-      `${moved ? "Call moved" : "Call booked"}: ${who}, ${when}`,
-      moved ? "A call got moved" : "You've got a call booked",
-      [
-        ["When", escapeHtml(`${when} (${l.call_len || 30} min)`)],
-        ["With", escapeHtml(who + (l.contact && l.business ? ` (${l.contact})` : ""))],
-        ["Phone", tel ? `<a href="tel:${tel}" style="color:#623cd8">${escapeHtml(l.phone)}</a>` : ""],
-        ["Trade", escapeHtml(l.trade || "")],
-        ["Taking it", escapeHtml(callRep || "")],
-        ["Booked by", escapeHtml(by || "")],
-        ["Notes", escapeHtml(l.text_notes || "")],
-      ],
-      { href: `${appUrl()}/lead/${l.id}`, label: "Open the lead" },
-    );
+    for (const person of people) {
+      if (!emails[person]) continue;
+      const zone = tz[person] || EASTERN;
+      const local = whenIn(at, zone);
+      const when = zone === EASTERN ? local : `${local} (${whenIn(at, EASTERN, false)})`;
+      const mine = person === callRep;
+      await sendMail(
+        emails[person],
+        `${moved ? "Call moved" : "Call booked"}: ${name}${biz ? ` (${biz})` : ""}, ${local}`,
+        mine ? `${moved ? "Your call got moved" : "You've got a call"} with ${name}` : `${callRep} has a call with your lead ${name}`,
+        [
+          ["Time", `<span style="font-size:17px">${escapeHtml(when)}</span>`],
+          ["Length", `${l.call_len || 30} min`],
+          ["Name", escapeHtml(l.contact || "")],
+          ["Business", escapeHtml(l.business || "")],
+          ["Phone", tel ? `<a href="tel:${tel}" style="color:#623cd8">${escapeHtml(l.phone)}</a>` : `<span style="color:#98a2b3">not entered</span>`],
+          ["Email", l.email ? `<a href="mailto:${escapeHtml(l.email)}" style="color:#623cd8">${escapeHtml(l.email)}</a>` : `<span style="color:#98a2b3">not entered</span>`],
+          ["Trade", escapeHtml(l.trade || "")],
+          ["On the call", escapeHtml(callRep || "")],
+          ["Booked by", escapeHtml(by || "")],
+          ["Notes", escapeHtml(l.text_notes || "")],
+        ],
+        { href: `${appUrl()}/lead/${l.id}`, label: "Open the lead" },
+      );
+    }
   } catch (e) {
     console.error("notifyCallBooked failed", e);
   }
@@ -120,18 +148,26 @@ export async function sendAvailabilityReminders(force = false) {
   const { reps } = await (await import("./data")).getSettings();
   const updated = await getKey<Record<string, string>>("avail_updated", {});
   const cutoff = Date.now() - 6 * 86400000;
+  const { getAvailability, DAYS_LONG, fmtMin } = await import("./availability");
+  const all = await getAvailability();
   const sent: string[] = [];
   for (const r of reps) {
     if (cfg.noAvail.includes(r) || !cfg.emails[r]) continue;
     const at = updated[r] ? new Date(updated[r]).getTime() : 0;
     if (at > cutoff) continue;
+    const mine = all.filter((w) => w.rep === r);
+    const rows: [string, string][] = DAYS_LONG.map((d, i) => {
+      const ws = mine.filter((w) => w.dow === i).map((w) => `${fmtMin(w.s)} to ${fmtMin(w.e)}`);
+      return [d, ws.length ? escapeHtml(ws.join(", ")) : `<span style="color:#98a2b3">off</span>`];
+    });
+    const zoneNote = (cfg.tz[r] || EASTERN) !== EASTERN ? " Times in the app are Eastern (Ottawa) time." : "";
     const res = await sendMail(
       cfg.emails[r],
-      "Update your availability for this week",
-      `Hey ${r}, update your availability`,
-      [],
+      "Put in your availability for this week",
+      `${r}, put in your availability for this week`,
+      rows,
       { href: `${appUrl()}/availability/edit?rep=${encodeURIComponent(r)}`, label: "Update my availability" },
-      "New week. Put in when you can take calls so the boys can book you. Takes 30 seconds. If nothing changed, just open it and hit Save.",
+      `New week. Put in when you can take calls so the boys can book you. Here's what you've got in there right now.${zoneNote} If it's still right, open it and hit Save so we know it's current.`,
     );
     if (res.ok) sent.push(r);
   }

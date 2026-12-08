@@ -362,13 +362,17 @@ export async function saveEmails(fd: FormData) {
       if (e) emails[r] = e;
       if (s(fd, `remind_${r}`) !== "1") noAvail.push(r);
     }
+    const tz: Record<string, string> = {};
+    for (const r of reps) tz[r] = s(fd, `tz_${r}`) || "America/Toronto";
     await setKey("emails", emails);
     await setKey("no_avail_reminder", noAvail);
+    await setKey("rep_tz", tz);
     const user = clean(s(fd, "gmail_user"));
     const pass = String(fd.get("gmail_pass") ?? "").replace(/\s+/g, "");
     if (user || pass) await setKey("gmail", { user: user || cfg.user, pass: pass || cfg.pass });
   } else {
     await setKey("emails", { ...cfg.emails, [me]: clean(s(fd, "my_email")) });
+    if (s(fd, "my_tz")) await setKey("rep_tz", { ...cfg.tz, [me]: s(fd, "my_tz") });
   }
   revalidatePath("/settings");
   redirect("/settings?mail=saved#email");

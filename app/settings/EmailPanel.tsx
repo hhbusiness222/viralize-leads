@@ -1,4 +1,4 @@
-import { getMailSettings } from "../../lib/mail";
+import { getMailSettings, ZONES, EASTERN } from "../../lib/mail";
 import { saveEmails, sendRemindersNow, sendTestEmail } from "../actions";
 
 export default async function EmailPanel({ me, admin, reps, msg }: { me: string; admin: boolean; reps: string[]; msg: { mail?: string; why?: string; who?: string } }) {
@@ -18,7 +18,7 @@ export default async function EmailPanel({ me, admin, reps, msg }: { me: string;
       <div className="pb form">
         {note}
         <div className="small" style={{ lineHeight: 1.6 }}>
-          You get an email when a call gets booked or moved for you.
+          You get an email when a call gets booked or moved for you, with the time in your own time zone.
           {admin ? " Every Monday at 9am, anyone who hasn't updated their availability in a week gets a reminder." : ""}
         </div>
 
@@ -29,6 +29,9 @@ export default async function EmailPanel({ me, admin, reps, msg }: { me: string;
                 <div key={r} className="email-row">
                   <b>{r}</b>
                   <input name={`email_${r}`} type="email" defaultValue={cfg.emails[r] || ""} placeholder="their email" autoComplete="off" />
+                  <select name={`tz_${r}`} defaultValue={cfg.tz[r] || EASTERN}>
+                    {ZONES.map((z) => <option key={z.id} value={z.id}>{z.label}</option>)}
+                  </select>
                   <label className="chk"><input type="checkbox" name={`remind_${r}`} value="1" defaultChecked={!cfg.noAvail.includes(r)} /> Monday reminder</label>
                 </div>
               ))}
@@ -50,7 +53,15 @@ export default async function EmailPanel({ me, admin, reps, msg }: { me: string;
             </details>
           </>
         ) : (
-          <div><label>My email</label><input name="my_email" type="email" defaultValue={cfg.emails[me] || ""} placeholder="you@gmail.com" /></div>
+          <>
+            <div><label>My email</label><input name="my_email" type="email" defaultValue={cfg.emails[me] || ""} placeholder="you@gmail.com" /></div>
+            <div>
+              <label>My time zone</label>
+              <select name="my_tz" defaultValue={cfg.tz[me] || EASTERN}>
+                {ZONES.map((z) => <option key={z.id} value={z.id}>{z.label}</option>)}
+              </select>
+            </div>
+          </>
         )}
 
         <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>

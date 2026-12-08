@@ -402,7 +402,7 @@ mark.area.empty{background:#fff4e5;color:#b54708}
 .vid-edit summary{cursor:pointer;color:var(--blue);font-weight:600}
 .pb-body > .vid{margin:8px 0 10px}.vid-edit{margin-top:12px}
 
-.email-row{display:grid;grid-template-columns:90px minmax(0,1fr) auto;gap:8px;align-items:center}
+.email-row{display:grid;grid-template-columns:90px minmax(0,1fr) 170px auto;gap:8px;align-items:center}
 .email-row .chk{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted);white-space:nowrap;margin:0}
 .email-row .chk input{width:auto}
-@media(max-width:899px){.email-row{grid-template-columns:minmax(0,1fr) auto}.email-row input[type=email]{grid-column:1/-1;grid-row:2}}
+@media(max-width:899px){.email-row{grid-template-columns:minmax(0,1fr) auto;padding-bottom:8px;border-bottom:1px solid var(--line)}.email-row input[type=email]{grid-column:1/-1;grid-row:2}.email-row select{grid-column:1/-1;grid-row:3}}
