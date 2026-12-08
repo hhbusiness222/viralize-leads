@@ -478,3 +478,18 @@ mark.area.empty{background:#fff4e5;color:#b54708}
 .tz-zoombtns button.wide{font-size:11px;height:28px}
 .tz-hint{position:absolute;left:10px;bottom:8px;font-size:11px;color:var(--muted);background:rgba(255,255,255,.85);padding:3px 8px;border-radius:999px;pointer-events:none}
 .tz-cities text{font-weight:700;fill:#101828;paint-order:stroke;stroke:#fff;stroke-linejoin:round;font-family:Inter,Arial,sans-serif}
+
+/* call done pop-up */
+.pop-bg{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:60;display:flex;align-items:center;justify-content:center;padding:16px}
+.pop{background:#fff;border-radius:14px;width:min(440px,100%);padding:18px;display:grid;gap:10px;box-shadow:0 20px 50px rgba(15,23,42,.25)}
+.pop-h{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.pop-h b{font-size:18px}
+.pop .x{border:0;background:#f2f4f7;width:32px;height:32px;border-radius:50%;font-size:14px;cursor:pointer}
+.pop label{font-weight:700;font-size:14px;margin:0}
+.pop input{font-size:16px}
+.pop-chips{display:flex;gap:6px;flex-wrap:wrap}
+.pop-chips button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 12px;font-size:14px;font-weight:600;cursor:pointer;color:var(--text)}
+.pop-chips button.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.pop-btns{display:flex;gap:8px}
+.pop-btns .btn{flex:1}
+@media(max-width:899px){.pop-bg{align-items:flex-end;padding:0}.pop{border-radius:16px 16px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}}

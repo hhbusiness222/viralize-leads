@@ -180,6 +180,22 @@ export async function setStage(fd: FormData) {
   revalidatePath(`/lead/${id}`);
 }
 
+/** Dragged to "Call done": save how it went and what's next in one go. */
+export async function markCallDone(fd: FormData) {
+  await ensureSchema();
+  const id = s(fd, "id");
+  const outcome = s(fd, "outcome");
+  const next = s(fd, "next_step");
+  const me = currentRep();
+  const cur = (await sql`select stage, outcome, next_step from leads where id = ${id}`)[0];
+  if (!cur) return;
+  await sql`update leads set stage = 'calldone', outcome = ${outcome || cur.outcome}, next_step = ${next || cur.next_step}, updated_at = now() where id = ${id}`;
+  const parts = ["Moved to Call done", outcome && "Outcome: " + outcome, next && "Next: " + next].filter(Boolean);
+  await sql`insert into activity (lead_id, text, by_rep) values (${id}, ${parts.join(" · ")}, ${me})`;
+  revalidatePath("/");
+  revalidatePath(`/lead/${id}`);
+}
+
 export async function addNote(fd: FormData) {
   await ensureSchema();
   const id = s(fd, "id");

@@ -61,7 +61,7 @@ export default async function Opportunities({ searchParams }: { searchParams: SP
 
       <Board
         cols={STAGES.map((s) => ({ key: s.key, label: s.label, color: s.color }))}
-        cards={leads.map((l) => ({ id: l.id, stage: l.stage, value: l.value || 0, node: <OppCard lead={l} reps={settings.reps} /> }))}
+        cards={leads.map((l) => ({ id: l.id, stage: l.stage, value: l.value || 0, name: l.business || l.contact || "this lead", outcome: l.outcome || "", next: l.next_step || "", node: <OppCard lead={l} reps={settings.reps} /> }))}
       />
       <div className="small" style={{ marginTop: 6 }}>Drag a card to another column to change its stage. On phone: tap and hold, then drag. Tap to open.</div>
     </Shell>
