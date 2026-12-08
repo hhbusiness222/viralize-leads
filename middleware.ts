@@ -27,7 +27,7 @@ async function valid(token: string | undefined) {
 
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
-  if (pathname.startsWith("/login") || pathname.startsWith("/cal/") || pathname.startsWith("/_next") || pathname === "/favicon.ico" || pathname === "/manifest.webmanifest" || pathname.startsWith("/icon")) {
+  if (pathname.startsWith("/login") || pathname.startsWith("/cal/") || pathname.startsWith("/api/cron/") || pathname.startsWith("/_next") || pathname === "/favicon.ico" || pathname === "/manifest.webmanifest" || pathname.startsWith("/icon")) {
     return NextResponse.next();
   }
   if (!(await valid(req.cookies.get(AUTH_COOKIE)?.value))) {

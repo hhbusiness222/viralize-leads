@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Shell from "../../components/Shell";
+import EmailPanel from "./EmailPanel";
 import { clearFlash, clearTestLeads, generatePasswords, loadTestLeads, logout, saveSettings, setPassword } from "../actions";
 import { cookies } from "next/headers";
 import CopyButton from "../../components/CopyButton";
@@ -9,7 +10,7 @@ import { STAGES } from "../../lib/types";
 
 export const dynamic = "force-dynamic";
 
-export default async function Settings({ searchParams }: { searchParams: { saved?: string; pw?: string; err?: string; who?: string; test?: string } }) {
+export default async function Settings({ searchParams }: { searchParams: { saved?: string; pw?: string; err?: string; who?: string; test?: string; mail?: string; why?: string } }) {
   const [settings, withPw] = await Promise.all([getSettings(), getLoginNames()]);
   const me = currentRep();
   const admin = isAdmin(me);
@@ -42,6 +43,7 @@ export default async function Settings({ searchParams }: { searchParams: { saved
               </div>
             </div>
           </div>
+          <EmailPanel me={me} admin={admin} reps={settings.reps} msg={searchParams} />
           <form className="panel" action={setPassword}>
             <div className="ph">Change my password</div>
             <div className="pb form">

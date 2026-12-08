@@ -9,6 +9,7 @@ import { getLoginHash, getSettings, isAdmin } from "../lib/data";
 import { fmtDate, fmtDateTime, fromDateInput, fromLocalInput } from "../lib/time";
 import { STAGE_MAP } from "../lib/types";
 import { shrinkImage } from "../lib/images";
+import { getMailSettings, notifyCallBooked, sendAvailabilityReminders, sendMail, setKey } from "../lib/mail";
 
 const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
 const year = 60 * 60 * 24 * 365;
@@ -84,6 +85,7 @@ export async function createLead(fd: FormData) {
   if (card) await sql`insert into lead_files (lead_id, mime, data) values (${id}, ${card.mime}, ${card.data})`;
   const note = "Lead added" + (card ? " · business card attached" : "") + (callAt ? ` · call booked ${fmtDateTime(callAt)} (${len(fd)} min)${callRep ? " with " + callRep : ""}` : "");
   await sql`insert into activity (lead_id, text, by_rep) values (${id}, ${note}, ${me})`;
+  if (callAt) await notifyCallBooked(id, me);
   revalidatePath("/");
   revalidatePath("/calendar");
   redirect(`/lead/${id}?saved=1`);
@@ -105,6 +107,7 @@ export async function updateLead(fd: FormData) {
   const notes: string[] = [];
 
   const prevCall = cur.call_at ? new Date(cur.call_at).getTime() : null;
+  const callChanged = !!callAt && (callAt.getTime() !== prevCall || callRep !== cur.call_rep);
   if (callAt && callAt.getTime() !== prevCall) {
     notes.push(`Call booked ${fmtDateTime(callAt)} (${len(fd)} min)${callRep ? " with " + callRep : ""}`);
     if (stage === "texting") stage = "booked";
@@ -138,6 +141,7 @@ export async function updateLead(fd: FormData) {
     notes.push("Business card screenshot added");
   }
   await sql`insert into activity (lead_id, text, by_rep) values (${id}, ${notes.join(" · ") || "Edited details"}, ${me})`;
+  if (callChanged) await notifyCallBooked(id, me, !!prevCall);
   revalidatePath("/");
   revalidatePath("/calendar");
   revalidatePath(`/lead/${id}`);
@@ -217,6 +221,8 @@ export async function saveAvailability(fd: FormData) {
   }
   await sql`delete from availability where rep = ${rep}`;
   for (const r of rows) await sql`insert into availability (rep, dow, start_min, end_min) values (${rep}, ${r.dow}, ${r.s}, ${r.e})`;
+  await sql`insert into settings (key, value) values ('avail_updated', ${sql.json({ [rep]: new Date().toISOString() })})
+            on conflict (key) do update set value = settings.value || excluded.value`;
   revalidatePath("/availability");
   redirect(`/availability?saved=${encodeURIComponent(rep)}`);
 }
@@ -228,13 +234,14 @@ export async function bookCall(fd: FormData) {
   const callRep = s(fd, "call_rep");
   if (!id || !callAt) redirect("/calendar");
   const me = currentRep();
-  const cur = (await sql`select stage from leads where id = ${id}`)[0];
+  const cur = (await sql`select stage, call_at from leads where id = ${id}`)[0];
   if (!cur) redirect("/calendar");
   const stage = ["texting", "followup", "calldone", "lost"].includes(cur.stage) ? "booked" : cur.stage;
   await sql`update leads set call_at = ${callAt}, call_rep = ${callRep}, call_len = ${len(fd)}, outcome = '', stage = ${stage}, updated_at = now() where id = ${id}`;
   await sql`insert into activity (lead_id, text, by_rep) values (${id}, ${`Call booked ${fmtDateTime(callAt)} (${len(fd)} min)${callRep ? " with " + callRep : ""}`}, ${me})`;
   revalidatePath("/");
   revalidatePath("/calendar");
+  await notifyCallBooked(id, me, !!cur.call_at);
   revalidatePath(`/lead/${id}`);
   const day = s(fd, "call_at").slice(0, 10);
   redirect(`/calendar?date=${day}&open=${id}`);
@@ -337,4 +344,47 @@ export async function saveVideo(fd: FormData) {
                  on conflict (key) do update set value = excluded.value`;
   revalidatePath("/playbook");
   redirect("/playbook");
+}
+
+/** Save Gmail connection + everyone's emails (admin), or just my own email (anyone). */
+export async function saveEmails(fd: FormData) {
+  await ensureSchema();
+  const me = currentRep();
+  if (!me) redirect("/login");
+  const cfg = await getMailSettings();
+  const { reps } = await getSettings();
+  const clean = (v: string) => v.trim().toLowerCase();
+  if (isAdmin(me)) {
+    const emails: Record<string, string> = {};
+    const noAvail: string[] = [];
+    for (const r of reps) {
+      const e = clean(s(fd, `email_${r}`));
+      if (e) emails[r] = e;
+      if (s(fd, `remind_${r}`) !== "1") noAvail.push(r);
+    }
+    await setKey("emails", emails);
+    await setKey("no_avail_reminder", noAvail);
+    const user = clean(s(fd, "gmail_user"));
+    const pass = String(fd.get("gmail_pass") ?? "").replace(/\s+/g, "");
+    if (user || pass) await setKey("gmail", { user: user || cfg.user, pass: pass || cfg.pass });
+  } else {
+    await setKey("emails", { ...cfg.emails, [me]: clean(s(fd, "my_email")) });
+  }
+  revalidatePath("/settings");
+  redirect("/settings?mail=saved#email");
+}
+
+export async function sendTestEmail() {
+  const me = currentRep();
+  const { emails } = await getMailSettings();
+  if (!emails[me]) redirect("/settings?mail=noemail#email");
+  const r = await sendMail(emails[me], "Test from Viralize Leads", `It works, ${me}`, [],
+    undefined, "This is what booked-call emails and Monday reminders will come from.");
+  redirect(`/settings?mail=${r.ok ? "sent" : "fail&why=" + encodeURIComponent(r.error || "")}#email`);
+}
+
+export async function sendRemindersNow() {
+  if (!isAdmin(currentRep())) redirect("/settings");
+  const r = await sendAvailabilityReminders(true);
+  redirect(`/settings?mail=reminded&who=${encodeURIComponent(r.sent.join(", ") || "nobody")}#email`);
 }
