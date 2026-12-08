@@ -493,3 +493,5 @@ mark.area.empty{background:#fff4e5;color:#b54708}
 .pop-btns{display:flex;gap:8px}
 .pop-btns .btn{flex:1}
 @media(max-width:899px){.pop-bg{align-items:flex-end;padding:0}.pop{border-radius:16px 16px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}}
+
+@media(min-width:900px){.tz-svgwrap{max-width:calc(62vh * 1.25);margin:0 auto;width:100%}}

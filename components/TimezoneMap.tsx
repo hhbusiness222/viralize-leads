@@ -130,6 +130,8 @@ export default function TimezoneMap({ viewer }: { viewer: string }) {
     const el = svgRef.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
+      // normal scrolling moves the page; only zoom when Ctrl/Cmd is held (or a trackpad pinch)
+      if (!e.ctrlKey && !e.metaKey) return;
       e.preventDefault();
       const p = toSvg(e.clientX, e.clientY);
       zoomAt(e.deltaY < 0 ? 1.2 : 1 / 1.2, p.x, p.y);
@@ -332,7 +334,7 @@ export default function TimezoneMap({ viewer }: { viewer: string }) {
             </g>
           )}
         </svg>
-        <div className="tz-hint">Drag · pinch or +/− to zoom · tap for the time</div>
+        <div className="tz-hint">Drag · +/− or pinch to zoom · tap for the time</div>
       </div>
 
       {pick ? (
