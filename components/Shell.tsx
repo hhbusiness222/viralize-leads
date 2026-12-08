@@ -78,8 +78,8 @@ export const PALETTE = ["#623cd8", "#155eef", "#17b26a", "#f79009", "#e5484d", "
 /** Each rep gets a fixed color by their position in the team list; unknown names fall back to a hash. */
 // Each known rep keeps his colour no matter where he sits in the list.
 const FIXED: Record<string, string> = {
-  Hunter: "#623cd8", Jamal: "#155eef", Jaxson: "#17b26a", Cameron: "#f79009",
-  Marcus: "#e5484d", Headsick: "#0ea5e9", Sebastian: "#d946ef",
+  Hunter: "#623cd8", Jamal: "#e5484d", Jaxson: "#17b26a", Cameron: "#f79009",
+  Marcus: "#64748b", Headsick: "#0ea5e9", Sebastian: "#d946ef",
 };
 export function colorFor(s: string, reps?: string[]) {
   if (!s) return "#c9d0dd";
