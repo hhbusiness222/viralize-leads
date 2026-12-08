@@ -39,6 +39,7 @@ export default async function Settings({ searchParams }: { searchParams: { saved
             <div className="pb">
               <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
                 <form action={logout}><button className="btn ghost" type="submit">Log out</button></form>
+                <Link href={`/availability/edit?rep=${encodeURIComponent(me)}`} className="btn">My availability</Link>
                 <Link href="/sync" className="btn ghost">Put my calls in my phone calendar</Link>
               </div>
             </div>
