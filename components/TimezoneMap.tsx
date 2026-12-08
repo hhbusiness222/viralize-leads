@@ -3,7 +3,41 @@
 import { useEffect, useMemo, useState } from "react";
 import geo from "../lib/tzmap-geo.json";
 import { GROUPS, PLACES, type ZoneKey } from "../lib/tzmap-zones";
-import { formatIn, offsetMin, utcLabel, zoneAbbr, zoneName } from "../lib/zones";
+import { formatIn, offsetMin, partsIn, utcLabel, zoneAbbr, zoneName } from "../lib/zones";
+import { CITIES } from "../lib/tzcities";
+
+const SHORT: Record<string, string> = { NL: "Newfoundland", PE: "PEI", NT: "N.W.T.", DC: "" };
+type Sub = { id: string; d: string; x: number; y: number; bw: number; bh: number };
+
+/** Full name if it fits inside the shape, otherwise the 2-letter code. */
+function label(s: Sub): { lines: string[]; size: number } {
+  const name = SHORT[s.id] ?? PLACES[s.id]?.name ?? s.id;
+  if (!name) return { lines: [], size: 0 };
+  const words = name.split(" ");
+  const two = words.length > 1 && s.bh > 34 ? [words.slice(0, Math.ceil(words.length / 2)).join(" "), words.slice(Math.ceil(words.length / 2)).join(" ")] : [name];
+  const longest = Math.max(...two.map((w) => w.length));
+  const size = Math.min(14, (s.bw * 0.82) / (longest * 0.62));
+  if (size >= 8.5) return { lines: two, size };
+  return { lines: [s.id], size: Math.max(8, Math.min(11, s.bw / 2.2)) };
+}
+
+type Hit = { key: string; title: string; sub: string; tz: string; state: string };
+function search(q: string): Hit[] {
+  const t = q.trim().toLowerCase();
+  if (t.length < 2) return [];
+  const out: Hit[] = [];
+  for (const [id, p] of Object.entries(PLACES)) {
+    if (p.name.toLowerCase().startsWith(t) || id.toLowerCase() === t) out.push({ key: id, title: p.name, sub: "", tz: p.tz, state: id });
+  }
+  for (const c of CITIES) {
+    if (c.name.toLowerCase().startsWith(t)) out.push({ key: c.name + c.region, title: c.name, sub: PLACES[c.region]?.name || c.region, tz: c.tz, state: c.region });
+  }
+  for (const c of CITIES) {
+    const n = c.name.toLowerCase();
+    if (!n.startsWith(t) && n.includes(t)) out.push({ key: c.name + c.region, title: c.name, sub: PLACES[c.region]?.name || c.region, tz: c.tz, state: c.region });
+  }
+  return out.slice(0, 7);
+}
 
 const SMALL = new Set(["DC", "RI", "DE"]);
 const TINY = new Set(["CT", "NJ", "MD", "MA", "VT", "NH", "PE"]);
@@ -22,6 +56,9 @@ export default function TimezoneMap({ viewer }: { viewer: string }) {
   const [sel, setSel] = useState<string>("");
   const [layers, setLayers] = useState({ zones: true, lines: true, names: true });
   const [zoom, setZoom] = useState(false);
+  const [q, setQ] = useState("");
+  const [hit, setHit] = useState<Hit | null>(null);
+  const hits = useMemo(() => search(q), [q]);
   useEffect(() => {
     setNow(new Date());
     const t = setInterval(() => setNow(new Date()), 30000);
@@ -32,7 +69,7 @@ export default function TimezoneMap({ viewer }: { viewer: string }) {
   const outOfSeason = at.getTime() >= Date.UTC(2027, 2, 14, 7);
 
   const place = sel ? PLACES[sel] : null;
-  const subs = geo.subs as { id: string; d: string; x: number; y: number }[];
+  const subs = geo.subs as Sub[];
   const time = (tz: string) => formatIn(tz, at, { hour: "numeric", minute: "2-digit" });
 
   const fill = (id: string) => {
@@ -46,6 +83,39 @@ export default function TimezoneMap({ viewer }: { viewer: string }) {
 
   return (
     <div className="tzmap">
+      <div className="tz-search">
+        <label>Where&apos;s the contractor?</label>
+        <input
+          value={q}
+          onChange={(e) => { setQ(e.target.value); setHit(null); }}
+          placeholder="Type a city, state or province (e.g. Tulsa, Texas, Alberta)"
+          autoComplete="off"
+        />
+        {q && !hit && hits.length > 0 && (
+          <div className="tz-hits">
+            {hits.map((h) => (
+              <button type="button" key={h.key} onClick={() => { setHit(h); setSel(h.state); setQ(h.title + (h.sub && h.title !== h.sub ? ", " + h.sub : "")); }}>
+                <b>{h.title}</b> <span>{h.title === PLACES[h.state]?.name ? (PLACES[h.state]?.split ? "(most of it)" : "") : h.sub}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        {q.trim().length >= 2 && !hit && hits.length === 0 && <div className="small" style={{ marginTop: 6 }}>Not in the list. Try the state or province instead.</div>}
+        {hit && now && (() => {
+          const theirs = offsetMin(hit.tz, at);
+          const h = partsIn(hit.tz, at).h;
+          const ok = h >= 8 && h < 20;
+          return (
+            <div className="tz-answer">
+              <div className="tz-answer-t">{time(hit.tz)} <span>({zoneAbbr(hit.tz, at)})</span></div>
+              <div className="tz-answer-w">in {hit.title}{hit.title !== hit.sub && hit.sub ? `, ${hit.sub}` : ""} · <b>{diffText(theirs, mine)}</b></div>
+              <div className={"tz-ok " + (ok ? "yes" : "no")}>{ok ? "Good time to text them" : h < 8 ? "Too early there. Wait till 8am their time" : "Too late there. Text them tomorrow after 8am"}</div>
+              {hit.title === PLACES[hit.state]?.name && PLACES[hit.state]?.split && <div className="small" style={{ marginTop: 6 }}>Part of {hit.title} is on a different clock. Ask what city they&apos;re in, or see the note under the map.</div>}
+            </div>
+          );
+        })()}
+      </div>
+
       <div className="tz-clocks">
         {GROUPS.map((g) => {
           const off = offsetMin(g.tz, at);
@@ -101,12 +171,22 @@ export default function TimezoneMap({ viewer }: { viewer: string }) {
           {/* layer 4: names */}
           {layers.names && (
             <g pointerEvents="none" className="tz-names">
-              {subs.filter((s) => !SMALL.has(s.id)).map((s) => (
-                <text key={s.id} x={s.x} y={s.y} fontSize={TINY.has(s.id) ? 9 : 13}>{s.id}</text>
-              ))}
+              {subs.filter((s) => !SMALL.has(s.id)).map((s) => {
+                const l = TINY.has(s.id) ? { lines: [s.id], size: 9 } : label(s);
+                return (
+                  <text key={s.id} x={s.x} y={s.y - ((l.lines.length - 1) * l.size) / 2} fontSize={l.size}>
+                    {l.lines.map((ln, i) => <tspan key={i} x={s.x} dy={i ? l.size * 1.05 : 0}>{ln}</tspan>)}
+                  </text>
+                );
+              })}
             </g>
           )}
-          <text x={120} y={geo.h - 112} fontSize={12} textAnchor="middle" fill="#667085">Hawaii</text>
+          {Object.entries((geo as any).marks as Record<string, [number, number]>).map(([n, [x, y]]) => (
+            <g key={n} pointerEvents="none">
+              <circle cx={x} cy={y} r={5} fill="#101828" stroke="#fff" strokeWidth={2} />
+              <text x={x + 8} y={y + 4} fontSize={12} fontWeight={800} fill="#101828" stroke="#fff" strokeWidth={3} paintOrder="stroke">{n}</text>
+            </g>
+          ))}
         </svg>
       </div>
 
