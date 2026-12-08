@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { currentRep } from "../lib/auth";
 import { isAdmin } from "../lib/data";
+import { cookies } from "next/headers";
+import TzBar from "./TzBar";
+import { tz, TZ_COOKIE } from "../lib/time";
+import { isZone } from "../lib/zones";
 
 const I = {
   opp: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/></svg>,
@@ -16,8 +20,10 @@ const I = {
 
 export type Active = "opp" | "contacts" | "cal" | "add" | "settings" | "playbook" | "avail" | "today" | "stats" | "none";
 
-export default function Shell({ children, active, title, actions, reps }: { children: React.ReactNode; active: Active; title: string; actions?: React.ReactNode; reps?: string[] }) {
+export default async function Shell({ children, active, title, actions, reps, times }: { children: React.ReactNode; active: Active; title: string; actions?: React.ReactNode; reps?: string[]; times?: boolean }) {
   const rep = currentRep();
+  const hasCookie = isZone(cookies().get(TZ_COOKIE)?.value);
+  const saved = rep ? await (await import("../lib/availability")).repZone(rep) : tz();
   const nav = (
     <>
       <Link href="/today" className={active === "today" ? "active" : ""}>{I.sun}Today</Link>
@@ -48,6 +54,7 @@ export default function Shell({ children, active, title, actions, reps }: { chil
             {rep ? initials(rep) : "?"}
           </Link>
         </div>
+        {(times || !hasCookie) && rep && <TzBar current={tz()} saved={saved} hasCookie={hasCookie} />}
         <div className="content">{children}</div>
       </div>
       <nav className="bottomnav">

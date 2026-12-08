@@ -6,7 +6,8 @@ import { revalidatePath } from "next/cache";
 import { sql, ensureSchema } from "../lib/db";
 import { AUTH_COOKIE, checkPassword, currentRep, hashPassword, setSession } from "../lib/auth";
 import { getLoginHash, getSettings, isAdmin } from "../lib/data";
-import { fmtDate, fmtDateTime, fromDateInput, fromLocalInput } from "../lib/time";
+import { fmtDate, fmtDateTime, fmtStamp, fromDateInput, fromLocalInput, TZ_COOKIE } from "../lib/time";
+import { isZone } from "../lib/zones";
 import { STAGE_MAP } from "../lib/types";
 import { shrinkImage } from "../lib/images";
 import { getMailSettings, notifyCallBooked, sendAvailabilityReminders, sendMail, setKey } from "../lib/mail";
@@ -30,7 +31,24 @@ export async function login(fd: FormData) {
   else if (isAdmin(rep)) ok = pw === process.env.TEAM_PASSWORD;
   if (!ok) redirect(`/login?err=${stored || isAdmin(rep) ? "bad" : "nopass"}&rep=${encodeURIComponent(rep)}`);
   setSession(rep);
+  const { repZone } = await import("../lib/availability");
+  setTzCookie(await repZone(rep));
   redirect("/today");
+}
+
+function setTzCookie(zone: string) {
+  if (isZone(zone)) cookies().set(TZ_COOKIE, zone, { httpOnly: false, sameSite: "lax", secure: true, maxAge: year, path: "/" });
+}
+
+/** Change my time zone: saves it for me (emails, availability) and switches what the app shows. */
+export async function setMyTz(zone: string) {
+  await ensureSchema();
+  const me = currentRep();
+  if (!me || !isZone(zone)) return;
+  const cfg = await getMailSettings();
+  await setKey("rep_tz", { ...cfg.tz, [me]: zone });
+  setTzCookie(zone);
+  revalidatePath("/", "layout");
 }
 
 export async function logout() {
@@ -83,7 +101,7 @@ export async function createLead(fd: FormData) {
   `;
   const card = await shrinkImage(fd.get("card") as File | null);
   if (card) await sql`insert into lead_files (lead_id, mime, data) values (${id}, ${card.mime}, ${card.data})`;
-  const note = "Lead added" + (card ? " · business card attached" : "") + (callAt ? ` · call booked ${fmtDateTime(callAt)} (${len(fd)} min)${callRep ? " with " + callRep : ""}` : "");
+  const note = "Lead added" + (card ? " · business card attached" : "") + (callAt ? ` · call booked ${fmtStamp(callAt)} (${len(fd)} min)${callRep ? " with " + callRep : ""}` : "");
   await sql`insert into activity (lead_id, text, by_rep) values (${id}, ${note}, ${me})`;
   if (callAt) await notifyCallBooked(id, me);
   revalidatePath("/");
@@ -109,7 +127,7 @@ export async function updateLead(fd: FormData) {
   const prevCall = cur.call_at ? new Date(cur.call_at).getTime() : null;
   const callChanged = !!callAt && (callAt.getTime() !== prevCall || callRep !== cur.call_rep);
   if (callAt && callAt.getTime() !== prevCall) {
-    notes.push(`Call booked ${fmtDateTime(callAt)} (${len(fd)} min)${callRep ? " with " + callRep : ""}`);
+    notes.push(`Call booked ${fmtStamp(callAt)} (${len(fd)} min)${callRep ? " with " + callRep : ""}`);
     if (stage === "texting") stage = "booked";
   }
   if (!callAt && prevCall) notes.push("Call removed");
@@ -219,8 +237,9 @@ export async function saveAvailability(fd: FormData) {
       if (st != null && en != null && en > st) rows.push({ dow, s: st, e: en });
     }
   }
+  const zone = await (await import("../lib/availability")).repZone(rep);
   await sql`delete from availability where rep = ${rep}`;
-  for (const r of rows) await sql`insert into availability (rep, dow, start_min, end_min) values (${rep}, ${r.dow}, ${r.s}, ${r.e})`;
+  for (const r of rows) await sql`insert into availability (rep, dow, start_min, end_min, tz) values (${rep}, ${r.dow}, ${r.s}, ${r.e}, ${zone})`;
   await sql`insert into settings (key, value) values ('avail_updated', ${sql.json({ [rep]: new Date().toISOString() })})
             on conflict (key) do update set value = settings.value || excluded.value`;
   revalidatePath("/availability");
@@ -238,7 +257,7 @@ export async function bookCall(fd: FormData) {
   if (!cur) redirect("/calendar");
   const stage = ["texting", "followup", "calldone", "lost"].includes(cur.stage) ? "booked" : cur.stage;
   await sql`update leads set call_at = ${callAt}, call_rep = ${callRep}, call_len = ${len(fd)}, outcome = '', stage = ${stage}, updated_at = now() where id = ${id}`;
-  await sql`insert into activity (lead_id, text, by_rep) values (${id}, ${`Call booked ${fmtDateTime(callAt)} (${len(fd)} min)${callRep ? " with " + callRep : ""}`}, ${me})`;
+  await sql`insert into activity (lead_id, text, by_rep) values (${id}, ${`Call booked ${fmtStamp(callAt)} (${len(fd)} min)${callRep ? " with " + callRep : ""}`}, ${me})`;
   revalidatePath("/");
   revalidatePath("/calendar");
   await notifyCallBooked(id, me, !!cur.call_at);
@@ -367,12 +386,16 @@ export async function saveEmails(fd: FormData) {
     await setKey("emails", emails);
     await setKey("no_avail_reminder", noAvail);
     await setKey("rep_tz", tz);
+    setTzCookie(tz[me]);
     const user = clean(s(fd, "gmail_user"));
     const pass = String(fd.get("gmail_pass") ?? "").replace(/\s+/g, "");
     if (user || pass) await setKey("gmail", { user: user || cfg.user, pass: pass || cfg.pass });
   } else {
     await setKey("emails", { ...cfg.emails, [me]: clean(s(fd, "my_email")) });
-    if (s(fd, "my_tz")) await setKey("rep_tz", { ...cfg.tz, [me]: s(fd, "my_tz") });
+    if (isZone(s(fd, "my_tz"))) {
+      await setKey("rep_tz", { ...cfg.tz, [me]: s(fd, "my_tz") });
+      setTzCookie(s(fd, "my_tz"));
+    }
   }
   revalidatePath("/settings");
   redirect("/settings?mail=saved#email");

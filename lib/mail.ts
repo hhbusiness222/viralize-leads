@@ -1,5 +1,7 @@
 import { sql, ensureSchema } from "./db";
 import { fmtDateTime } from "./time";
+import { EASTERN, zoneName } from "./zones";
+export { EASTERN };
 
 export type MailSettings = {
   user: string; // the Gmail address emails come from
@@ -9,21 +11,13 @@ export type MailSettings = {
   tz: Record<string, string>; // rep -> IANA time zone (default Eastern)
 };
 
-export const EASTERN = "America/Toronto";
-export const ZONES: { id: string; label: string }[] = [
-  { id: "America/Toronto", label: "Eastern (Ottawa)" },
-  { id: "America/Winnipeg", label: "Central (Winnipeg)" },
-  { id: "America/Edmonton", label: "Alberta (Calgary)" },
-  { id: "America/Vancouver", label: "Pacific (Vancouver)" },
-  { id: "America/Halifax", label: "Atlantic (Halifax)" },
-];
-const ABBR: Record<string, string> = { "America/Toronto": "ET", "America/Winnipeg": "CT", "America/Edmonton": "Calgary time", "America/Vancouver": "PT", "America/Halifax": "AT" };
+const ABBR: Record<string, string> = { "America/Toronto": "ET" };
 
 /** "Tue, Dec 9 at 1:00 PM MT" */
 export function whenIn(d: Date, tz: string, withDay = true) {
   const day = new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short", month: "short", day: "numeric" }).format(d);
   const time = new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit" }).format(d);
-  return `${withDay ? day + " at " : ""}${time} ${ABBR[tz] || tz}`;
+  return `${withDay ? day + " at " : ""}${time} ${ABBR[tz] || zoneName(tz)}`;
 }
 
 async function getKey<T>(key: string, fallback: T): Promise<T> {
@@ -149,18 +143,18 @@ export async function sendAvailabilityReminders(force = false) {
   const updated = await getKey<Record<string, string>>("avail_updated", {});
   const cutoff = Date.now() - 6 * 86400000;
   const { getAvailability, DAYS_LONG, fmtMin } = await import("./availability");
-  const all = await getAvailability();
   const sent: string[] = [];
   for (const r of reps) {
     if (cfg.noAvail.includes(r) || !cfg.emails[r]) continue;
     const at = updated[r] ? new Date(updated[r]).getTime() : 0;
     if (at > cutoff) continue;
-    const mine = all.filter((w) => w.rep === r);
+    const zone = cfg.tz[r] || EASTERN;
+    const mine = (await getAvailability(zone)).filter((w) => w.rep === r);
     const rows: [string, string][] = DAYS_LONG.map((d, i) => {
       const ws = mine.filter((w) => w.dow === i).map((w) => `${fmtMin(w.s)} to ${fmtMin(w.e)}`);
       return [d, ws.length ? escapeHtml(ws.join(", ")) : `<span style="color:#98a2b3">off</span>`];
     });
-    const zoneNote = (cfg.tz[r] || EASTERN) !== EASTERN ? " Times in the app are Eastern (Ottawa) time." : "";
+    const zoneNote = ` Times are ${zoneName(zone)}.`;
     const res = await sendMail(
       cfg.emails[r],
       "Put in your availability for this week",

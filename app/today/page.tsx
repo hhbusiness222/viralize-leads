@@ -4,7 +4,7 @@ import { Pill } from "../../components/LeadCard";
 import { getSettings, isAdmin } from "../../lib/data";
 import { currentRep } from "../../lib/auth";
 import { getToday } from "../../lib/today";
-import { fmtDate, fmtDateTime, fmtTime } from "../../lib/time";
+import { fmtDate, fmtDateTime, fmtTime, tz } from "../../lib/time";
 import type { Lead } from "../../lib/types";
 
 export const dynamic = "force-dynamic";
@@ -45,10 +45,10 @@ export default async function Today({ searchParams }: { searchParams: { rep?: st
   const rep = admin && searchParams.rep && settings.reps.includes(searchParams.rep) ? searchParams.rep : me;
   const t = await getToday(rep);
   const total = t.calls.length + t.noOutcome.length + t.followUps.length + t.quiet.length;
-  const hello = new Intl.DateTimeFormat("en-CA", { timeZone: process.env.APP_TZ || "America/Toronto", weekday: "long", month: "long", day: "numeric" }).format(new Date());
+  const hello = new Intl.DateTimeFormat("en-CA", { timeZone: tz(), weekday: "long", month: "long", day: "numeric" }).format(new Date());
 
   return (
-    <Shell active="today" title="Today" reps={settings.reps} actions={admin ? <Link href="/stats" className="btn ghost sm">Stats</Link> : undefined}>
+    <Shell times active="today" title="Today" reps={settings.reps} actions={admin ? <Link href="/stats" className="btn ghost sm">Stats</Link> : undefined}>
       <div className="today-head">
         <div>
           <div className="small">{hello}</div>

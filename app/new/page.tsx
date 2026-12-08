@@ -13,7 +13,7 @@ export default async function NewLead({ searchParams }: { searchParams: { date?:
   const [settings, trades, sources, booking] = await Promise.all([getSettings(), getDistinct("trade"), getDistinct("source"), getBookingData()]);
   const me = currentRep();
   return (
-    <Shell active="add" title="Add lead">
+    <Shell times active="add" title="Add lead">
       <form action={createLead} className="panel" style={{ maxWidth: 760 }} encType="multipart/form-data">
         <div className="ph">Contact info <span className="small">Someone dropped their info on the post</span></div>
         <div className="pb form">

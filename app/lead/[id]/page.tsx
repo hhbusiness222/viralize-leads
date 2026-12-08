@@ -20,7 +20,7 @@ export default async function LeadPage({ params, searchParams }: { params: { id:
   const over = lead.call_at && lead.stage === "booked" && lead.call_at.getTime() < Date.now() - 15 * 60000;
 
   return (
-    <Shell active="none" title={lead.business || "Lead"} actions={<Link href="/" className="btn ghost sm">← Pipeline</Link>}>
+    <Shell times active="none" title={lead.business || "Lead"} actions={<Link href="/" className="btn ghost sm">← Pipeline</Link>}>
       {searchParams.saved && <div className="note ok" style={{ marginBottom: 12 }}>Saved.</div>}
       {searchParams.dupe && <div className="note warn" style={{ marginBottom: 12 }}>That number is already in the app, so nothing new was added. This is the existing lead{lead.rep ? `, owned by ${lead.rep}` : ""}.</div>}
       {over && <div className="note warn" style={{ marginBottom: 12 }}>This call already happened. Log the outcome below.</div>}

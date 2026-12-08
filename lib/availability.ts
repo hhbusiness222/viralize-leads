@@ -1,7 +1,9 @@
 import { sql, ensureSchema } from "./db";
-import { zonedParts } from "./time";
+import { tz as viewerTz, zonedParts } from "./time";
+import { offsetMin } from "./zones";
 
-// dow: 0 = Monday ... 6 = Sunday. Minutes from midnight, Toronto wall clock.
+// dow: 0 = Monday ... 6 = Sunday. Minutes from midnight. Each row is saved in the rep's own time zone (column tz)
+// and converted to whoever is looking at it.
 export const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 export const DAYS_LONG = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 export type Window = { rep: string; dow: number; s: number; e: number };
@@ -21,10 +23,35 @@ export const SAMPLE_AVAILABILITY: Window[] = [
   ...weekly("Sebastian", [0, 2, 3], 9, 15), ...weekly("Sebastian", [6], 10, 14),
 ];
 
-export async function getAvailability(): Promise<Window[]> {
+/** Shift a weekly window from one zone to another, splitting it if it crosses midnight. */
+function shift(w: Window, from: string, to: string): Window[] {
+  const delta = offsetMin(to) - offsetMin(from);
+  if (!delta) return [w];
+  const s = w.s + delta, e = w.e + delta, out: Window[] = [];
+  const day = (n: number) => ((w.dow + n) % 7 + 7) % 7;
+  for (const k of [-1, 0, 1]) {
+    const lo = Math.max(s, k * 1440), hi = Math.min(e, (k + 1) * 1440);
+    if (hi > lo) out.push({ rep: w.rep, dow: day(k), s: lo - k * 1440, e: hi - k * 1440 });
+  }
+  return out;
+}
+
+/** Everyone's weekly availability, in the given time zone (default: the viewer's). */
+export async function getAvailability(target?: string): Promise<Window[]> {
   await ensureSchema();
-  const rows = await sql`select rep, dow, start_min, end_min from availability order by rep, dow, start_min`;
-  return rows.map((r: any) => ({ rep: r.rep, dow: r.dow, s: r.start_min, e: r.end_min }));
+  const to = target || viewerTz();
+  const rows = await sql`select rep, dow, start_min, end_min, tz from availability order by rep, dow, start_min`;
+  const out: Window[] = [];
+  for (const r of rows as any[]) out.push(...shift({ rep: r.rep, dow: r.dow, s: r.start_min, e: r.end_min }, r.tz || "America/Toronto", to));
+  return out.sort((a, b) => a.rep.localeCompare(b.rep) || a.dow - b.dow || a.s - b.s);
+}
+
+/** A rep's saved time zone (defaults to Eastern; Jaxson defaults to Calgary). */
+export async function repZone(rep: string): Promise<string> {
+  await ensureSchema();
+  const r = await sql`select value from settings where key = 'rep_tz'`;
+  const map = (r[0]?.value as Record<string, string>) || { Jaxson: "America/Edmonton" };
+  return map[rep] || "America/Toronto";
 }
 
 /** Today's day of week (0 = Mon) and minutes since midnight, in the app's time zone. */

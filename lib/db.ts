@@ -100,6 +100,7 @@ export async function ensureSchema() {
           start_min int not null,
           end_min int not null
         )`;
+      await sql`alter table availability add column if not exists tz text not null default 'America/Toronto'`;
       await sql`create index if not exists availability_rep_idx on availability(rep, dow)`;
       await sql`
         create table if not exists logins (

@@ -3,17 +3,22 @@ import Shell from "../../../components/Shell";
 import { saveAvailability } from "../../actions";
 import { getSettings } from "../../../lib/data";
 import { currentRep } from "../../../lib/auth";
-import { DAYS_LONG, getAvailability, toHHMM } from "../../../lib/availability";
+import { DAYS_LONG, getAvailability, repZone, toHHMM } from "../../../lib/availability";
+import { tz } from "../../../lib/time";
+import { zoneName } from "../../../lib/zones";
 
 export const dynamic = "force-dynamic";
 
 export default async function EditAvailability({ searchParams }: { searchParams: { rep?: string } }) {
-  const [settings, windows] = await Promise.all([getSettings(), getAvailability()]);
-  const rep = searchParams.rep || currentRep() || settings.reps[0];
-  const mine = windows.filter((w) => w.rep === rep);
+  const settings = await getSettings();
+  const me = currentRep();
+  const rep = searchParams.rep || me || settings.reps[0];
+  const zone = await repZone(rep);
+  // Always edit in the rep's own clock, so Jaxson types Calgary times and Hunter can still fix it for him.
+  const mine = (await getAvailability(zone)).filter((w) => w.rep === rep);
 
   return (
-    <Shell active="avail" title="Edit availability" reps={settings.reps} actions={<Link href="/availability" className="btn ghost sm">← Back</Link>}>
+    <Shell times={rep === me} active="avail" title="Edit availability" reps={settings.reps} actions={<Link href="/availability" className="btn ghost sm">← Back</Link>}>
       <form method="get" className="toolbar">
         <select name="rep" defaultValue={rep}>
           {settings.reps.map((r) => <option key={r} value={r}>{r}</option>)}
@@ -25,6 +30,11 @@ export default async function EditAvailability({ searchParams }: { searchParams:
         <input type="hidden" name="rep" value={rep} />
         <div className="ph">{rep}&apos;s weekly windows <span className="small">up to 3 per day, leave blank = off</span></div>
         <div className="pb" style={{ display: "grid", gap: 14 }}>
+          <div className="note" style={{ background: "#f7f5ff", color: "var(--blue)", border: "1px solid #d9cffb", fontWeight: 600 }}>
+            Enter times in {rep === me ? "your" : `${rep}'s`} time: <b>{zoneName(zone)}</b>.
+            {rep !== me && zone !== tz() ? ` (You're on ${zoneName(tz())}, but type ${rep}'s own times here.)` : ""}
+            {rep === me ? " Wrong? Change it in the bar at the top." : ""}
+          </div>
           {DAYS_LONG.map((day, dow) => {
             const ws = mine.filter((w) => w.dow === dow);
             return (

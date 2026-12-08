@@ -1,4 +1,5 @@
-import { getMailSettings, ZONES, EASTERN } from "../../lib/mail";
+import { getMailSettings } from "../../lib/mail";
+import { EASTERN, ZONES, zoneOption } from "../../lib/zones";
 import { saveEmails, sendRemindersNow, sendTestEmail } from "../actions";
 
 export default async function EmailPanel({ me, admin, reps, msg }: { me: string; admin: boolean; reps: string[]; msg: { mail?: string; why?: string; who?: string } }) {
@@ -30,7 +31,7 @@ export default async function EmailPanel({ me, admin, reps, msg }: { me: string;
                   <b>{r}</b>
                   <input name={`email_${r}`} type="email" defaultValue={cfg.emails[r] || ""} placeholder="their email" autoComplete="off" />
                   <select name={`tz_${r}`} defaultValue={cfg.tz[r] || EASTERN}>
-                    {ZONES.map((z) => <option key={z.id} value={z.id}>{z.label}</option>)}
+                    {ZONES.map((z) => <option key={z.id} value={z.id}>{zoneOption(z.id)}</option>)}
                   </select>
                   <label className="chk"><input type="checkbox" name={`remind_${r}`} value="1" defaultChecked={!cfg.noAvail.includes(r)} /> Monday reminder</label>
                 </div>
@@ -58,7 +59,7 @@ export default async function EmailPanel({ me, admin, reps, msg }: { me: string;
             <div>
               <label>My time zone</label>
               <select name="my_tz" defaultValue={cfg.tz[me] || EASTERN}>
-                {ZONES.map((z) => <option key={z.id} value={z.id}>{z.label}</option>)}
+                {ZONES.map((z) => <option key={z.id} value={z.id}>{zoneOption(z.id)}</option>)}
               </select>
             </div>
           </>

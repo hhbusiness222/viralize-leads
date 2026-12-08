@@ -77,6 +77,7 @@ export default async function Calendar({ searchParams }: { searchParams: SP }) {
 
   return (
     <Shell
+      times
       active="cal"
       title="Calendar"
       reps={settings.reps}

@@ -32,6 +32,7 @@ export default async function Availability({ searchParams }: { searchParams: { d
 
   return (
     <Shell
+      times
       active="avail"
       title="Team availability"
       reps={settings.reps}
