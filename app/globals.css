@@ -452,9 +452,6 @@ mark.area.empty{background:#fff4e5;color:#b54708}
 .tz-legend span{color:var(--muted);font-size:12px}
 @media(max-width:899px){.tz-clocks{grid-template-columns:repeat(2,minmax(0,1fr))}.tz-legend{grid-template-columns:minmax(0,1fr)}}
 
-.tz-svgwrap.zoomed{overflow:auto;-webkit-overflow-scrolling:touch;max-height:70vh}
-.tz-svgwrap.zoomed svg{width:250%;max-width:none}
-@media(min-width:900px){.tz-zoom{display:none}.tz-svgwrap.zoomed svg{width:100%}}
 
 .pb-sec-h{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:22px 2px 8px}
 
@@ -473,3 +470,11 @@ mark.area.empty{background:#fff4e5;color:#b54708}
 .tz-ok{display:inline-block;margin-top:8px;font-size:13px;font-weight:700;border-radius:999px;padding:4px 10px}
 .tz-ok.yes{background:#dcfae6;color:#067647}
 .tz-ok.no{background:#fee4e2;color:#b42318}
+
+.tz-svgwrap{position:relative;user-select:none;-webkit-user-select:none}
+.tz-svgwrap svg{cursor:grab}
+.tz-zoombtns{position:absolute;top:10px;right:10px;display:flex;flex-direction:column;gap:6px;z-index:2}
+.tz-zoombtns button{width:38px;height:38px;border-radius:8px;border:1px solid var(--line);background:#fff;font-size:22px;font-weight:700;color:#101828;box-shadow:var(--shadow);cursor:pointer;line-height:1}
+.tz-zoombtns button.wide{font-size:11px;height:28px}
+.tz-hint{position:absolute;left:10px;bottom:8px;font-size:11px;color:var(--muted);background:rgba(255,255,255,.85);padding:3px 8px;border-radius:999px;pointer-events:none}
+.tz-cities text{font-weight:700;fill:#101828;paint-order:stroke;stroke:#fff;stroke-linejoin:round;font-family:Inter,Arial,sans-serif}

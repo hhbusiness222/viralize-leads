@@ -28,7 +28,7 @@ export const PLACES: Record<string, Place> = {
   NB: { name: "New Brunswick", z: "AST", tz: "America/Halifax" },
   PE: { name: "Prince Edward Island", z: "AST", tz: "America/Halifax" },
   QC: { name: "Quebec", z: "E", tz: "America/Toronto", note: "Magdalen Islands and the far east coast are on Atlantic time." },
-  ON: { name: "Ontario", z: "E", tz: "America/Toronto", split: "C", note: "Northwest Ontario (Kenora, Dryden) is Central, 1 hr behind Ottawa. Thunder Bay is Eastern." },
+  ON: { name: "Ontario", z: "E", tz: "America/Toronto", split: "C", note: "Northwest Ontario (Kenora, Dryden, Fort Frances) is Central, 1 hr behind Ottawa. Thunder Bay is Eastern. Atikokan stays on EST all year." },
   MB: { name: "Manitoba", z: "E", tz: "America/Winnipeg", note: "NEW: stopped changing clocks Nov 1, 2026. Now Manitoba Standard Time (MBT, UTC−5), same as Ottawa all winter." },
   SK: { name: "Saskatchewan", z: "C", tz: "America/Regina", note: "Never changes clocks. Lloydminster follows Alberta (same time in winter)." },
   AB: { name: "Alberta", z: "C", tz: "America/Edmonton", note: "NEW: stopped changing clocks Nov 1, 2026. Now Alberta Time (ABT, UTC−6), 1 hr behind Ottawa in winter, 2 hrs in summer." },
