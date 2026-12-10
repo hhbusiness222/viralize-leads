@@ -11,7 +11,7 @@ import { fmtDate, fmtDateTime, toDateInput, toLocalInput } from "../../../lib/ti
 
 export const dynamic = "force-dynamic";
 
-export default async function LeadPage({ params, searchParams }: { params: { id: string }; searchParams: { saved?: string; del?: string; dupe?: string } }) {
+export default async function LeadPage({ params, searchParams }: { params: { id: string }; searchParams: { saved?: string; del?: string; dupe?: string; delerr?: string } }) {
   const [lead, acts, settings, card, booking] = await Promise.all([getLead(params.id), getActivity(params.id), getSettings(), hasCard(params.id), getBookingData(params.id)]);
   if (!lead) notFound();
   const tel = lead.phone.replace(/[^\d+]/g, "");
@@ -173,6 +173,7 @@ export default async function LeadPage({ params, searchParams }: { params: { id:
           </div>
 
           <div>
+            {searchParams.delerr && <div className="note err" style={{ marginBottom: 8 }}>Couldn&apos;t delete this lead. Try again, and if it still fails tell Hunter.</div>}
             {searchParams.del ? (
               <form action={deleteLead} className="row">
                 <input type="hidden" name="id" value={lead.id} />

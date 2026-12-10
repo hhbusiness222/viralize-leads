@@ -208,13 +208,29 @@ export async function addNote(fd: FormData) {
   revalidatePath("/");
 }
 
+/** Deletes leads and everything pointing at them, even if an older database lacks ON DELETE CASCADE. */
+async function wipeLeads(ids: string[]) {
+  if (!ids.length) return;
+  const fks = await sql`
+    select c.conrelid::regclass::text as tbl, a.attname as col
+    from pg_constraint c
+    join pg_attribute a on a.attrelid = c.conrelid and a.attnum = any(c.conkey)
+    where c.contype = 'f' and c.confrelid = 'leads'::regclass`;
+  for (const f of fks) await sql.unsafe(`delete from ${f.tbl} where "${f.col}" = any($1)`, [ids]);
+  await sql`delete from leads where id = any(${ids})`;
+}
+
 export async function deleteLead(fd: FormData) {
   await ensureSchema();
   const id = s(fd, "id");
   if (s(fd, "confirm") !== "yes") return;
-  await sql`delete from leads where id = ${id}`;
-  revalidatePath("/");
-  revalidatePath("/calendar");
+  try {
+    await wipeLeads([id]);
+  } catch (e) {
+    console.error("deleteLead failed", e);
+    redirect(`/lead/${encodeURIComponent(id)}?delerr=1`);
+  }
+  revalidatePath("/", "layout");
   redirect("/?deleted=1");
 }
 
@@ -371,7 +387,8 @@ export async function loadTestLeads() {
 export async function clearTestLeads() {
   await ensureSchema();
   if (!isAdmin(currentRep())) redirect("/settings?err=perm");
-  await sql`delete from leads where business like 'TEST %' or business like 'TEST-%'`;
+  const rows = await sql`select id from leads where business ilike 'test %' or business ilike 'test-%' or business ilike 'test:%'`;
+  await wipeLeads(rows.map((r) => r.id as string));
   revalidatePath("/", "layout");
   redirect("/settings?test=cleared");
 }
