@@ -26,7 +26,7 @@ export default async function EditAvailability({ searchParams }: { searchParams:
         <button className="btn ghost sm" type="submit">Switch</button>
       </form>
 
-      <form action={saveAvailability} className="panel" style={{ maxWidth: 640 }}>
+      <form action={saveAvailability} className="panel" style={{ maxWidth: 640 }} noValidate>
         <input type="hidden" name="rep" value={rep} />
         <div className="ph">{rep}&apos;s weekly windows <span className="small">up to 3 per day, leave blank = off</span></div>
         <div className="pb" style={{ display: "grid", gap: 14 }}>
@@ -43,9 +43,9 @@ export default async function EditAvailability({ searchParams }: { searchParams:
                 <div className="av-slots">
                   {[0, 1, 2].map((i) => (
                     <div className="av-slot" key={i}>
-                      <input type="time" name={`d${dow}_${i}_s`} defaultValue={ws[i] ? toHHMM(ws[i].s) : ""} step={900} />
+                      <input type="time" name={`d${dow}_${i}_s`} defaultValue={ws[i] ? toHHMM(ws[i].s) : ""} />
                       <span>to</span>
-                      <input type="time" name={`d${dow}_${i}_e`} defaultValue={ws[i] ? toHHMM(ws[i].e) : ""} step={900} />
+                      <input type="time" name={`d${dow}_${i}_e`} defaultValue={ws[i] ? toHHMM(ws[i].e) : ""} />
                     </div>
                   ))}
                 </div>

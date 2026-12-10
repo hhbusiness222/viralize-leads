@@ -11,7 +11,7 @@ const END = 22 * 60;
 const HOUR_PX = 56;
 const top = (m: number) => ((Math.max(m, START) - START) / 60) * HOUR_PX;
 
-export default async function Availability({ searchParams }: { searchParams: { d?: string; saved?: string; view?: string; rep?: string } }) {
+export default async function Availability({ searchParams }: { searchParams: { d?: string; saved?: string; view?: string; rep?: string; skipped?: string } }) {
   const now = nowInTz();
   const sel = searchParams.d != null && /^[0-6]$/.test(searchParams.d) ? Number(searchParams.d) : now.dow;
   const [settings, allWindows] = await Promise.all([getSettings(), getAvailability()]);
@@ -39,6 +39,12 @@ export default async function Availability({ searchParams }: { searchParams: { d
       actions={<Link href={`/availability/edit${me ? "?rep=" + encodeURIComponent(me) : ""}`} className="btn sm">Edit mine</Link>}
     >
       {searchParams.saved && <div className="note ok" style={{ marginBottom: 12 }}>Saved {searchParams.saved}&apos;s availability.</div>}
+      {searchParams.skipped && (
+        <div className="note err" style={{ marginBottom: 12 }}>
+          Some times on {searchParams.skipped.split(",").join(", ")} weren&apos;t saved: a start or end time was missing, or the end was before the start.{" "}
+          <Link href={`/availability/edit?rep=${encodeURIComponent(searchParams.saved || "")}`} style={{ textDecoration: "underline", fontWeight: 700 }}>Fix them</Link>
+        </div>
+      )}
       <div className="small" style={{ marginBottom: 8 }}>When each guy is free to take calls. Book calls inside someone&apos;s block.</div>
       {freeNow.length > 0 && <div className="note ok" style={{ marginBottom: 10 }}>Free right now: <b>{freeNow.join(", ")}</b></div>}
 

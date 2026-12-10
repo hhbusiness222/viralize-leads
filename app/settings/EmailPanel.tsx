@@ -2,10 +2,11 @@ import { getMailSettings } from "../../lib/mail";
 import { EASTERN, ZONES, zoneOption } from "../../lib/zones";
 import { saveEmails, sendRemindersNow, sendTestEmail } from "../actions";
 
-export default async function EmailPanel({ me, admin, reps, msg }: { me: string; admin: boolean; reps: string[]; msg: { mail?: string; why?: string; who?: string } }) {
+export default async function EmailPanel({ me, admin, reps, msg }: { me: string; admin: boolean; reps: string[]; msg: { mail?: string; why?: string; who?: string; bad?: string } }) {
   const cfg = await getMailSettings();
   const connected = !!(cfg.user && cfg.pass);
   const note =
+    msg.mail === "saved" && msg.bad ? <div className="note err">Saved, except these aren&apos;t real email addresses: {msg.bad}. Fix and save again.</div> :
     msg.mail === "saved" ? <div className="note ok">Saved.</div> :
     msg.mail === "sent" ? <div className="note ok">Test email sent. Check your inbox (and spam the first time).</div> :
     msg.mail === "noemail" ? <div className="note err">Put your email in first, save, then send the test.</div> :
@@ -14,7 +15,7 @@ export default async function EmailPanel({ me, admin, reps, msg }: { me: string;
     null;
 
   return (
-    <form className="panel" action={saveEmails} id="email">
+    <form className="panel" action={saveEmails} id="email" noValidate>
       <div className="ph">Email notifications</div>
       <div className="pb form">
         {note}
@@ -29,7 +30,9 @@ export default async function EmailPanel({ me, admin, reps, msg }: { me: string;
               {reps.map((r) => (
                 <div key={r} className="email-row">
                   <b>{r}</b>
-                  <input name={`email_${r}`} type="email" defaultValue={cfg.emails[r] || ""} placeholder="their email" autoComplete="off" />
+                  <input name={`email_${r}`} type="email" inputMode="email" autoCapitalize="none" defaultValue={cfg.emails[r] || ""} placeholder="their email" autoComplete="off" />
+                  <input type="hidden" name={`was_email_${r}`} value={cfg.emails[r] || ""} />
+                  <input type="hidden" name={`was_tz_${r}`} value={cfg.tz[r] || EASTERN} />
                   <select name={`tz_${r}`} defaultValue={cfg.tz[r] || EASTERN}>
                     {ZONES.map((z) => <option key={z.id} value={z.id}>{zoneOption(z.id)}</option>)}
                   </select>
@@ -55,7 +58,7 @@ export default async function EmailPanel({ me, admin, reps, msg }: { me: string;
           </>
         ) : (
           <>
-            <div><label>My email</label><input name="my_email" type="email" defaultValue={cfg.emails[me] || ""} placeholder="you@gmail.com" /></div>
+            <div><label>My email</label><input name="my_email" type="email" inputMode="email" autoCapitalize="none" autoComplete="email" defaultValue={cfg.emails[me] || ""} placeholder="you@gmail.com" /></div>
             <div>
               <label>My time zone</label>
               <select name="my_tz" defaultValue={cfg.tz[me] || EASTERN}>

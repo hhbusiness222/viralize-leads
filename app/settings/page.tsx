@@ -10,7 +10,7 @@ import { STAGES } from "../../lib/types";
 
 export const dynamic = "force-dynamic";
 
-export default async function Settings({ searchParams }: { searchParams: { saved?: string; pw?: string; err?: string; who?: string; test?: string; mail?: string; why?: string } }) {
+export default async function Settings({ searchParams }: { searchParams: { saved?: string; pw?: string; err?: string; who?: string; test?: string; mail?: string; why?: string; bad?: string } }) {
   const [settings, withPw] = await Promise.all([getSettings(), getLoginNames()]);
   const me = currentRep();
   const admin = isAdmin(me);

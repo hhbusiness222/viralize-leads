@@ -246,11 +246,18 @@ export async function saveAvailability(fd: FormData) {
   const rep = s(fd, "rep");
   if (!rep) redirect("/availability/edit");
   const rows: { dow: number; s: number; e: number }[] = [];
+  const DAY = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+  const skipped: string[] = [];
   for (let dow = 0; dow < 7; dow++) {
     for (let i = 0; i < 3; i++) {
-      const st = fromHHMM(s(fd, `d${dow}_${i}_s`));
-      const en = fromHHMM(s(fd, `d${dow}_${i}_e`));
-      if (st != null && en != null && en > st) rows.push({ dow, s: st, e: en });
+      const rawS = s(fd, `d${dow}_${i}_s`), rawE = s(fd, `d${dow}_${i}_e`);
+      if (!rawS && !rawE) continue;
+      const st = fromHHMM(rawS);
+      const en = fromHHMM(rawE);
+      // a window that ends at midnight (00:00) means end of day
+      const end = en === 0 && st != null && st > 0 ? 1440 : en;
+      if (st != null && end != null && end > st) rows.push({ dow, s: st, e: end });
+      else if (!skipped.includes(DAY[dow])) skipped.push(DAY[dow]);
     }
   }
   const zone = await (await import("../lib/availability")).repZone(rep);
@@ -259,7 +266,7 @@ export async function saveAvailability(fd: FormData) {
   await sql`insert into settings (key, value) values ('avail_updated', ${sql.json({ [rep]: new Date().toISOString() })})
             on conflict (key) do update set value = settings.value || excluded.value`;
   revalidatePath("/availability");
-  redirect(`/availability?saved=${encodeURIComponent(rep)}`);
+  redirect(`/availability?saved=${encodeURIComponent(rep)}${skipped.length ? "&skipped=" + skipped.join(",") : ""}`);
 }
 
 export async function bookCall(fd: FormData) {
@@ -388,33 +395,44 @@ export async function saveEmails(fd: FormData) {
   if (!me) redirect("/login");
   const cfg = await getMailSettings();
   const { reps } = await getSettings();
-  const clean = (v: string) => v.trim().toLowerCase();
+  const clean = (v: string) => v.replace(/\s+/g, "").toLowerCase();
+  const ok = (v: string) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v);
+  const bad: string[] = [];
   if (isAdmin(me)) {
-    const emails: Record<string, string> = {};
+    // Only change what was edited on this page, so a guy who saved his own email
+    // in the meantime doesn't get wiped by an older copy of this form.
+    const emails: Record<string, string> = { ...cfg.emails };
+    const tz: Record<string, string> = { ...cfg.tz };
     const noAvail: string[] = [];
     for (const r of reps) {
       const e = clean(s(fd, `email_${r}`));
-      if (e) emails[r] = e;
+      if (e !== clean(s(fd, `was_email_${r}`))) {
+        if (!e) delete emails[r];
+        else if (ok(e)) emails[r] = e;
+        else bad.push(`${r} (${e})`);
+      }
+      const z = s(fd, `tz_${r}`);
+      if (isZone(z) && z !== s(fd, `was_tz_${r}`)) tz[r] = z;
       if (s(fd, `remind_${r}`) !== "1") noAvail.push(r);
     }
-    const tz: Record<string, string> = {};
-    for (const r of reps) tz[r] = s(fd, `tz_${r}`) || "America/Toronto";
     await setKey("emails", emails);
     await setKey("no_avail_reminder", noAvail);
     await setKey("rep_tz", tz);
-    setTzCookie(tz[me]);
+    if (tz[me]) setTzCookie(tz[me]);
     const user = clean(s(fd, "gmail_user"));
     const pass = String(fd.get("gmail_pass") ?? "").replace(/\s+/g, "");
     if (user || pass) await setKey("gmail", { user: user || cfg.user, pass: pass || cfg.pass });
   } else {
-    await setKey("emails", { ...cfg.emails, [me]: clean(s(fd, "my_email")) });
+    const e = clean(s(fd, "my_email"));
+    if (!e || ok(e)) await setKey("emails", { ...cfg.emails, [me]: e });
+    else bad.push(e);
     if (isZone(s(fd, "my_tz"))) {
       await setKey("rep_tz", { ...cfg.tz, [me]: s(fd, "my_tz") });
       setTzCookie(s(fd, "my_tz"));
     }
   }
   revalidatePath("/settings");
-  redirect("/settings?mail=saved#email");
+  redirect(`/settings?mail=saved${bad.length ? "&bad=" + encodeURIComponent(bad.join(", ")) : ""}#email`);
 }
 
 export async function sendTestEmail() {
