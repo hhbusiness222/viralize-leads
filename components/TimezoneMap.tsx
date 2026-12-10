@@ -5,6 +5,7 @@ import geo from "../lib/tzmap-geo.json";
 import { GROUPS, PLACES, type ZoneKey } from "../lib/tzmap-zones";
 import { formatIn, offsetMin, partsIn, utcLabel, zoneAbbr, zoneName } from "../lib/zones";
 import { CITIES } from "../lib/tzcities";
+import { areaCodeFrom, looksLikePhone } from "../lib/areacodes";
 
 type Sub = { id: string; d: string; x: number; y: number; bw: number; bh: number };
 type MapCity = { name: string; region: string; x: number; y: number; pri: number };
@@ -53,9 +54,15 @@ function diffText(theirs: number, mine: number) {
   return d < 0 ? `${hrs} behind you` : `${hrs} ahead of you`;
 }
 
-type Hit = { key: string; title: string; sub: string; tz: string; state: string };
+type Hit = { key: string; title: string; sub: string; tz: string; state: string; city?: string; note?: string };
 function search(q: string): Hit[] {
   const t = q.trim().toLowerCase();
+  if (looksLikePhone(q)) {
+    const a = areaCodeFrom(q);
+    if (!a) return [];
+    const where = PLACES[a.region]?.name || a.region;
+    return [{ key: "ac" + a.code, title: `${a.code} area code`, sub: `around ${a.city}, ${where}`, tz: a.tz, state: a.region, city: a.city, note: a.note }];
+  }
   if (t.length < 2) return [];
   const out: Hit[] = [];
   for (const [id, p] of Object.entries(PLACES)) {
@@ -210,12 +217,12 @@ export default function TimezoneMap({ viewer }: { viewer: string }) {
 
   const choose = (h: Hit) => {
     setChosen(h);
-    setQ(h.title + (h.sub ? ", " + h.sub : ""));
-    const c = G.cities.find((x) => x.name === h.title && x.region === h.state);
+    if (!h.city) setQ(h.title + (h.sub ? ", " + h.sub : ""));
+    const c = G.cities.find((x) => x.name === (h.city || h.title) && x.region === h.state);
     const s = G.subs.find((x) => x.id === h.state);
     if (c) focus(c.x, c.y, 3.5);
     else if (s && s.id !== "HI") focus(s.x, s.y, Math.max(1.5, Math.min(4, 300 / Math.max(s.bw, s.bh))));
-    setPick({ title: h.title, sub: h.sub, tz: h.tz, state: h.state, note: h.sub ? undefined : PLACES[h.state]?.note });
+    setPick({ title: h.title, sub: h.sub, tz: h.tz, state: h.state, note: h.note || (h.sub ? undefined : PLACES[h.state]?.note) });
   };
 
   const toggle = (key: keyof typeof layers) => setLayers((l) => ({ ...l, [key]: !l[key] }));
@@ -228,7 +235,7 @@ export default function TimezoneMap({ viewer }: { viewer: string }) {
     <div className="tzmap">
       <div className="tz-search">
         <label>Where&apos;s the contractor?</label>
-        <input value={q} onChange={(e) => { setQ(e.target.value); setChosen(null); }} placeholder="Type a city, state or province (e.g. Tulsa, Texas, Kenora)" autoComplete="off" />
+        <input value={q} onChange={(e) => { setQ(e.target.value); setChosen(null); }} placeholder="Type an area code or phone number (613), or a city or state (Tulsa, Texas)" autoComplete="off" />
         {q && !chosen && hits.length > 0 && (
           <div className="tz-hits">
             {hits.map((h) => (
@@ -238,7 +245,7 @@ export default function TimezoneMap({ viewer }: { viewer: string }) {
             ))}
           </div>
         )}
-        {q.trim().length >= 2 && !chosen && hits.length === 0 && <div className="small" style={{ marginTop: 6 }}>Not in the list. Try the state or province, or tap it on the map.</div>}
+        {q.trim().length >= 2 && !chosen && hits.length === 0 && <div className="small" style={{ marginTop: 6 }}>{looksLikePhone(q) ? "Don't know that area code. Try the city or state, or tap it on the map." : "Not in the list. Try an area code, the state or province, or tap it on the map."}</div>}
         {chosen && now && (() => {
           const h = partsIn(chosen.tz, at).h;
           const ok = h >= 8 && h < 20;
@@ -246,9 +253,9 @@ export default function TimezoneMap({ viewer }: { viewer: string }) {
           return (
             <div className="tz-answer">
               <div className="tz-answer-t">{time(chosen.tz)} <span>({zoneAbbr(chosen.tz, at)})</span></div>
-              <div className="tz-answer-w">in {chosen.title}{chosen.sub ? `, ${chosen.sub}` : ""} · <b>{diffText(offsetMin(chosen.tz, at), mine)}</b></div>
+              <div className="tz-answer-w">{chosen.city ? `${chosen.title}, ${chosen.sub}` : `in ${chosen.title}${chosen.sub ? `, ${chosen.sub}` : ""}`} · <b>{diffText(offsetMin(chosen.tz, at), mine)}</b></div>
               <div className={"tz-ok " + (ok ? "yes" : "no")}>{ok ? "Good time to text them" : h < 8 ? "Too early there. Wait till 8am their time" : "Too late there. Text them tomorrow after 8am"}</div>
-              {split && <div className="tz-note">Heads up: {PLACES[chosen.state].note} Ask what city they&apos;re in.</div>}
+              {chosen.note ? <div className="tz-note">Heads up: {chosen.note}</div> : split && <div className="tz-note">Heads up: {PLACES[chosen.state].note} Ask what city they&apos;re in.</div>}
             </div>
           );
         })()}
