@@ -58,16 +58,6 @@ export default async function Playbook() {
       )}
 
       <details className="pb" open>
-        <summary>How to use the CRM <span className="small">works the same on phone and computer</span></summary>
-        <div className="pb-body">
-          <div className="vid vid-wide">
-            <video src="/crm-tutorial.mp4" poster="/crm-tutorial.jpg" controls playsInline preload="metadata" />
-          </div>
-          <a className="btn ghost sm" href="/crm-tutorial.mp4" target="_blank" rel="noreferrer" style={{ alignSelf: "flex-start" }}>Open full screen</a>
-        </div>
-      </details>
-
-      <details className="pb" open>
         <summary>How to make the Facebook posts <span className="small">where the leads come from</span></summary>
         <div className="pb-body">
           <div className="fb-wrap">
