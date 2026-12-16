@@ -25,8 +25,18 @@ async function valid(token: string | undefined) {
   return want === sig;
 }
 
+const SITE_HOSTS = ["viralize.ca", "www.viralize.ca"];
+
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
+  // The public website (viralize.ca) is served from /site; only it and the booking API are open to everyone there.
+  const host = (req.headers.get("host") || "").split(":")[0].toLowerCase();
+  if (SITE_HOSTS.includes(host)) {
+    if (pathname === "/") return NextResponse.rewrite(new URL("/site/index.html", req.url));
+    if (pathname.startsWith("/site/") || pathname.startsWith("/api/book") || pathname.startsWith("/_next") || pathname === "/favicon.ico" || pathname.startsWith("/icon")) return NextResponse.next();
+    return NextResponse.redirect(new URL("/", req.url));
+  }
+  if (pathname.startsWith("/site/") || pathname.startsWith("/api/book")) return NextResponse.next();
   if (pathname.startsWith("/login") || pathname.startsWith("/cal/") || pathname.startsWith("/api/cron/") || pathname.startsWith("/_next") || pathname === "/favicon.ico" || pathname === "/manifest.webmanifest" || pathname.startsWith("/icon")) {
     return NextResponse.next();
   }
