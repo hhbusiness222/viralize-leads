@@ -271,7 +271,7 @@ export async function saveAvailability(fd: FormData) {
       const st = fromHHMM(rawS);
       const en = fromHHMM(rawE);
       // a window that ends at midnight (00:00) means end of day
-      const end = en === 0 && st != null && st > 0 ? 1440 : en;
+      const end = (en === 0 && st != null && st > 0) || en === 1439 ? 1440 : en; // 12am or 11:59pm both mean end of day
       if (st != null && end != null && end > st) rows.push({ dow, s: st, e: end });
       else if (!skipped.includes(DAY[dow])) skipped.push(DAY[dow]);
     }

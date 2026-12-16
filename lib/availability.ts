@@ -69,12 +69,14 @@ export function dateOfDow(dow: number) {
 }
 
 export function fmtMin(m: number) {
+  if (m >= 1440) return "12am"; // end of the day. Without this, 24:00 read as "12pm".
   const hh = Math.floor(m / 60), mm = m % 60;
   const ap = hh >= 12 ? "pm" : "am";
   const h12 = hh % 12 === 0 ? 12 : hh % 12;
   return mm ? `${h12}:${String(mm).padStart(2, "0")}${ap}` : `${h12}${ap}`;
 }
 export function toHHMM(m: number) {
+  if (m >= 1440) return "00:00"; // end of day; saving reads a 00:00 end as end of day
   return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 }
 export function fromHHMM(v: string): number | null {
