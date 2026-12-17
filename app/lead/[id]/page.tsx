@@ -98,7 +98,7 @@ export default async function LeadPage({ params, searchParams }: { params: { id:
               </div>
               <div className="grid2">
                 <div><label>Phone</label><input name="phone" inputMode="tel" defaultValue={lead.phone} /></div>
-                <div><label>Email</label><input name="email" type="email" defaultValue={lead.email} /></div>
+                <div><label>Email</label><input name="email" type="text" inputMode="email" autoCapitalize="none" autoCorrect="off" defaultValue={lead.email} /></div>
               </div>
               <div className="grid2">
                 <div><label>Trade / niche</label><input name="trade" defaultValue={lead.trade} /></div>

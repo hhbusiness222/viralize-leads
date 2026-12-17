@@ -5,15 +5,17 @@ import { currentRep } from "../../lib/auth";
 import { STAGES } from "../../lib/types";
 import BookingPicker from "../../components/BookingPicker";
 import PhoneField from "../../components/PhoneField";
+import CardInput from "../../components/CardInput";
 import { getBookingData } from "../../lib/booking";
 
 export const dynamic = "force-dynamic";
 
-export default async function NewLead({ searchParams }: { searchParams: { date?: string; time?: string; rep?: string } }) {
+export default async function NewLead({ searchParams }: { searchParams: { date?: string; time?: string; rep?: string; err?: string } }) {
   const [settings, trades, sources, booking] = await Promise.all([getSettings(), getDistinct("trade"), getDistinct("source"), getBookingData()]);
   const me = currentRep();
   return (
     <Shell times active="add" title="Add lead">
+      {searchParams.err && <div className="note err" style={{ maxWidth: 760, marginBottom: 12 }}>That lead didn&apos;t save. Try once more. If it fails again, screenshot this and send it to Hunter.</div>}
       <form action={createLead} className="panel" style={{ maxWidth: 760 }} encType="multipart/form-data">
         <div className="ph">Contact info <span className="small">Someone dropped their info on the post</span></div>
         <div className="pb form">
@@ -23,7 +25,7 @@ export default async function NewLead({ searchParams }: { searchParams: { date?:
           </div>
           <div className="grid2">
             <PhoneField />
-            <div><label>Email</label><input name="email" type="email" placeholder="mike@..." /></div>
+            <div><label>Email</label><input name="email" type="text" inputMode="email" autoCapitalize="none" autoCorrect="off" placeholder="mike@..." /></div>
           </div>
           <div className="grid2">
             <div><label>Trade / niche</label><input name="trade" list="trades" placeholder="Plumber, roofer, snow removal..." /></div>
@@ -31,7 +33,7 @@ export default async function NewLead({ searchParams }: { searchParams: { date?:
           </div>
           <div>
             <label>Business card screenshot</label>
-            <input name="card" type="file" accept="image/*" className="file" />
+            <CardInput />
             <div className="small" style={{ marginTop: 4 }}>Screenshot of their comment / business card from the post. Optional.</div>
           </div>
         </div>

@@ -94,15 +94,28 @@ export async function createLead(fd: FormData) {
   if (callAt && stage === "texting") stage = "booked";
   const rep = s(fd, "rep") || me;
 
-  await sql`
-    insert into leads (id, business, contact, phone, email, trade, source, rep, stage, how, text_notes, call_at, call_rep, call_len, value, created_by)
-    values (${id}, ${s(fd, "business")}, ${s(fd, "contact")}, ${s(fd, "phone")}, ${s(fd, "email")}, ${s(fd, "trade")}, ${s(fd, "source")},
-            ${rep}, ${stage}, ${sql.json(how)}, ${s(fd, "text_notes")}, ${callAt}, ${callRep}, ${len(fd)}, ${num(fd, "value")}, ${me})
-  `;
-  const card = await shrinkImage(fd.get("card") as File | null);
-  if (card) await sql`insert into lead_files (lead_id, mime, data) values (${id}, ${card.mime}, ${card.data})`;
-  const note = "Lead added" + (card ? " · business card attached" : "") + (callAt ? ` · call booked ${fmtStamp(callAt)} (${len(fd)} min)${callRep ? " with " + callRep : ""}` : "");
-  await sql`insert into activity (lead_id, text, by_rep) values (${id}, ${note}, ${me})`;
+  const rawEmail = s(fd, "email").replace(/\s+/g, "");
+  const emailOk = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(rawEmail);
+  let card: { mime: string; data: Buffer } | null = null;
+  try {
+    card = await shrinkImage(fd.get("card") as File | null);
+  } catch (e) {
+    console.error("card image failed", e); // never let a picture stop the lead from saving
+  }
+  try {
+    await sql`
+      insert into leads (id, business, contact, phone, email, trade, source, rep, stage, how, text_notes, call_at, call_rep, call_len, value, created_by)
+      values (${id}, ${s(fd, "business")}, ${s(fd, "contact")}, ${s(fd, "phone")}, ${emailOk ? rawEmail.toLowerCase() : ""}, ${s(fd, "trade")}, ${s(fd, "source")},
+              ${rep}, ${stage}, ${sql.json(how)}, ${s(fd, "text_notes")}, ${callAt}, ${callRep}, ${len(fd)}, ${num(fd, "value")}, ${me})
+    `;
+    if (card) await sql`insert into lead_files (lead_id, mime, data) values (${id}, ${card.mime}, ${card.data})`;
+    const note = "Lead added" + (card ? " · business card attached" : "") + (callAt ? ` · call booked ${fmtStamp(callAt)} (${len(fd)} min)${callRep ? " with " + callRep : ""}` : "")
+      + (rawEmail && !emailOk ? ` · email "${rawEmail}" wasn't a real address so it wasn't saved` : "");
+    await sql`insert into activity (lead_id, text, by_rep) values (${id}, ${note}, ${me})`;
+  } catch (e) {
+    console.error("createLead failed", e);
+    redirect("/new?err=1");
+  }
   if (callAt) await notifyCallBooked(id, me);
   revalidatePath("/");
   revalidatePath("/calendar");
@@ -145,7 +158,7 @@ export async function updateLead(fd: FormData) {
 
   await sql`
     update leads set
-      business = ${s(fd, "business")}, contact = ${s(fd, "contact")}, phone = ${s(fd, "phone")}, email = ${s(fd, "email")},
+      business = ${s(fd, "business")}, contact = ${s(fd, "contact")}, phone = ${s(fd, "phone")}, email = ${(() => { const e = s(fd, "email").replace(/\s+/g, "").toLowerCase(); return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) ? e : e ? String(cur.email || "") : ""; })()},
       trade = ${s(fd, "trade")}, source = ${s(fd, "source")}, rep = ${s(fd, "rep")}, how = ${sql.json(how)},
       text_notes = ${s(fd, "text_notes")}, call_at = ${callAt}, call_rep = ${callRep}, call_len = ${len(fd)}, outcome = ${outcome},
       call_notes = ${s(fd, "call_notes")}, next_step = ${nextStep}, lost_reason = ${s(fd, "lost_reason")},

@@ -33,7 +33,7 @@ export default function PhoneField() {
             </a>
           ))}
           <label className="dupe-force">
-            <input type="checkbox" name="force_dupe" value="1" required /> It&apos;s a different business, add it anyway
+            <input type="checkbox" name="force_dupe" value="1" /> It&apos;s a different business, add it anyway
           </label>
         </div>
       )}
