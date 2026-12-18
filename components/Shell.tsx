@@ -20,7 +20,7 @@ const I = {
   settings: <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>,
 };
 
-export type Active = "opp" | "contacts" | "cal" | "add" | "settings" | "playbook" | "avail" | "today" | "stats" | "tz" | "tutorial" | "none";
+export type Active = "opp" | "contacts" | "cal" | "add" | "settings" | "playbook" | "avail" | "today" | "stats" | "tz" | "tutorial" | "book" | "none";
 
 export default async function Shell({ children, active, title, actions, reps, times }: { children: React.ReactNode; active: Active; title: string; actions?: React.ReactNode; reps?: string[]; times?: boolean }) {
   const rep = currentRep();
@@ -31,6 +31,7 @@ export default async function Shell({ children, active, title, actions, reps, ti
       <Link href="/today" className={active === "today" ? "active" : ""}>{I.sun}Today</Link>
       <Link href="/" className={active === "opp" ? "active" : ""}>{I.opp}Opportunities</Link>
       <Link href="/contacts" className={active === "contacts" ? "active" : ""}>{I.contacts}Contacts</Link>
+      <Link href="/book" className={active === "book" ? "active" : ""}>{I.play}Book a call</Link>
       <Link href="/calendar" className={active === "cal" ? "active" : ""}>{I.cal}Calendar</Link>
       <Link href="/availability" className={active === "avail" ? "active" : ""}>{I.clock}Availability</Link>
       <Link href="/new" className={active === "add" ? "active" : ""}>{I.add}Add lead</Link>
@@ -65,8 +66,8 @@ export default async function Shell({ children, active, title, actions, reps, ti
         <Link href="/today" className={active === "today" || active === "stats" ? "active" : ""}>{I.sun}Today</Link>
         <Link href="/" className={active === "opp" || active === "contacts" ? "active" : ""}>{I.opp}Pipeline</Link>
         <Link href="/new" className="add"><span className="ico">{I.add}</span>Add</Link>
+        <Link href="/book" className={active === "book" ? "active" : ""}>{I.clock}Book</Link>
         <Link href="/calendar" className={active === "cal" || active === "avail" ? "active" : ""}>{I.cal}Calendar</Link>
-        <Link href="/playbook" className={active === "playbook" || active === "tz" ? "active" : ""}>{I.book}Playbook</Link>
       </nav>
     </div>
   );

@@ -303,7 +303,7 @@ export async function bookCall(fd: FormData) {
   const id = s(fd, "id");
   const callAt = fromLocalInput(s(fd, "call_at"));
   const callRep = s(fd, "call_rep");
-  if (!id || !callAt) redirect("/calendar");
+  if (!id || !callAt) redirect(`/book?err=1${id ? "&lead=" + encodeURIComponent(id) : ""}`);
   const me = currentRep();
   const cur = (await sql`select stage, call_at from leads where id = ${id}`)[0];
   if (!cur) redirect("/calendar");
