@@ -20,11 +20,22 @@ function Text({ t, area }: { t: string; area: string }) {
   );
 }
 
-export default function PlaybookBody({ flow, objections }: { flow: Script[]; objections: Obj[] }) {
+type Set = { flow: Script[]; objections: Obj[] };
+
+export default function PlaybookBody({ contractors, general }: { contractors: Set; general: Set }) {
   const [area, setArea] = useState("");
+  const [kind, setKind] = useState<"contractors" | "general">("contractors");
   useEffect(() => {
-    try { setArea(localStorage.getItem(KEY) || ""); } catch {}
+    try {
+      setArea(localStorage.getItem(KEY) || "");
+      if (localStorage.getItem("vz_kind") === "general") setKind("general");
+    } catch {}
   }, []);
+  const pickKind = (k: "contractors" | "general") => {
+    setKind(k);
+    try { localStorage.setItem("vz_kind", k); } catch {}
+  };
+  const { flow, objections } = kind === "general" ? general : contractors;
   const save = (v: string) => {
     setArea(v);
     try { localStorage.setItem(KEY, v); } catch {}
@@ -35,6 +46,11 @@ export default function PlaybookBody({ flow, objections }: { flow: Script[]; obj
     <>
       <div className="panel" style={{ marginBottom: 14 }}>
         <div className="pb" style={{ padding: 14 }}>
+          <label>Who are you texting?</label>
+          <div className="seg" style={{ marginBottom: 14 }}>
+            <button type="button" className={kind === "contractors" ? "on" : ""} onClick={() => pickKind("contractors")}>Contractors</button>
+            <button type="button" className={kind === "general" ? "on" : ""} onClick={() => pickKind("general")}>Other businesses</button>
+          </div>
           <label>Area you&apos;re texting (city or state)</label>
           <input value={area} onChange={(e) => save(e.target.value)} placeholder="Arizona, Ottawa, Phoenix..." />
           <div className="small" style={{ marginTop: 6 }}>Fills into the script and the Copy buttons. Saved on this phone.</div>

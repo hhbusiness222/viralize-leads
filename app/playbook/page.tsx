@@ -6,7 +6,7 @@ import { getSettings, isAdmin } from "../../lib/data";
 import { currentRep } from "../../lib/auth";
 import { getVideo, embedUrl } from "../../lib/video";
 import { saveVideo } from "../actions";
-import { FLOW, OBJECTIONS } from "../../lib/playbook";
+import { FLOW, OBJECTIONS, FLOW_GENERAL, OBJECTIONS_GENERAL } from "../../lib/playbook";
 
 export const dynamic = "force-dynamic";
 
@@ -86,7 +86,7 @@ export default async function Playbook() {
         </div>
       </details>
 
-      <PlaybookBody flow={FLOW} objections={OBJECTIONS} />
+      <PlaybookBody contractors={{ flow: FLOW, objections: OBJECTIONS }} general={{ flow: FLOW_GENERAL, objections: OBJECTIONS_GENERAL }} />
     </Shell>
   );
 }
